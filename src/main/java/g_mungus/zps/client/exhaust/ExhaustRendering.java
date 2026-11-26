@@ -77,9 +77,8 @@ public final class ExhaustRendering {
                     ZPSMod.resource("exhaust/pack.frag")))
             .build();
 
-    private static final CubeMesh MESH = new CubeMesh();
-    public static final Model CUBE = new SingleMeshModel(MESH, MATERIAL);
-    public static final Model PACK_CUBE = new SingleMeshModel(MESH, PACK_MATERIAL);
+    public static final Model CUBE = new SingleMeshModel(new CubeMesh(true), MATERIAL);
+    public static final Model PACK_CUBE = new SingleMeshModel(new CubeMesh(false), PACK_MATERIAL);
 
     /** Colorwheel's backends, which Flywheel only picks while an Iris shader pack is in use. */
     private static final String COLORWHEEL = "colorwheel";
@@ -94,7 +93,11 @@ public final class ExhaustRendering {
         return id != null && COLORWHEEL.equals(id.getNamespace());
     }
 
-    /** A unit cube centred on the origin, so the shader can scale it about the particle's centre. */
+    /**
+     * A unit cube centred on the origin, so the shader can scale it about the particle's centre.
+     * The texture coordinate, which exhaust.vert replaces with heat, tells it whether to grow the
+     * cube for the layer's coverage test: 1 for the layer, 0 under a shader pack.
+     */
     private static final class CubeMesh implements QuadMesh {
 
         // Per face: normal, then two edge directions whose cross product is the normal, so each
@@ -109,6 +112,12 @@ public final class ExhaustRendering {
         };
         private static final int[][] CORNERS = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
         private static final Vector4fc BOUNDS = new Vector4f(0, 0, 0, (float) Math.sqrt(0.75));
+
+        private final boolean dilate;
+
+        CubeMesh(boolean dilate) {
+            this.dilate = dilate;
+        }
 
         @Override
         public int vertexCount() {
@@ -127,7 +136,7 @@ public final class ExhaustRendering {
                     vertices.g(i, 1);
                     vertices.b(i, 1);
                     vertices.a(i, 1);
-                    vertices.u(i, 0);
+                    vertices.u(i, dilate ? 1 : 0);
                     vertices.v(i, 0);
                     vertices.overlay(i, OverlayTexture.NO_OVERLAY);
                     vertices.light(i, 0);

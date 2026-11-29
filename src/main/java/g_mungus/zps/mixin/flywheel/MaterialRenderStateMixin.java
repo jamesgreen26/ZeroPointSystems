@@ -18,7 +18,7 @@ public abstract class MaterialRenderStateMixin {
 
     @Inject(method = "setup", at = @At("HEAD"), require = 0)
     private static void zps$beforeSetup(Material material, CallbackInfo ci) {
-        ExhaustLayer.beforeSetup();
+        ExhaustLayer.beforeSetup(material);
     }
 
     @Inject(method = "setup", at = @At("TAIL"), require = 0)
@@ -29,7 +29,7 @@ public abstract class MaterialRenderStateMixin {
     /** Flywheel's OIT draws follow the plain ones with no reset between: an exhaust draw may be the last of those. */
     @Inject(method = "setupOit", at = @At("HEAD"), require = 0)
     private static void zps$beforeSetupOit(Material material, CallbackInfo ci) {
-        ExhaustLayer.beforeSetup();
+        ExhaustLayer.beforeSetup(material);
     }
 
     @Inject(method = "reset", at = @At("TAIL"), require = 0)

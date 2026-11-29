@@ -89,8 +89,7 @@ mat3 zps_rotation(vec3 axis, float angle) {
 
 /// Where the batch's plume can be, for culling: false if the batch has nothing alive. A generous
 /// estimate from the batch alone; walls only ever keep particles closer in.
-bool zps_exhaustBatchBounds(int slot, out vec3 center, out float radius) {
-    ZpsExhaustBatch b = zps_exhaustBatch(slot / zps_exhaustBatchSize());
+bool zps_exhaustBatchBounds(ZpsExhaustBatch b, out vec3 center, out float radius) {
     if (b.count == 0u || flw_ticks - b.spawnTick > ZPS_EXHAUST_MAX_AGE) {
         return false;
     }
@@ -101,9 +100,14 @@ bool zps_exhaustBatchBounds(int slot, out vec3 center, out float radius) {
     return true;
 }
 
-bool zps_exhaustParticle(int slot, out ZpsExhaustParticle p) {
+/// The batch slot is in.
+ZpsExhaustBatch zps_exhaustBatchOf(int slot) {
+    return zps_exhaustBatch(slot / zps_exhaustBatchSize());
+}
+
+/// The particle in slot, of batch b, the batch slot is in: false if there is nothing to draw.
+bool zps_exhaustParticle(int slot, ZpsExhaustBatch b, out ZpsExhaustParticle p) {
     int batchSize = zps_exhaustBatchSize();
-    ZpsExhaustBatch b = zps_exhaustBatch(slot / batchSize);
     uint index = uint(slot % batchSize);
     uint elapsed = flw_ticks - b.spawnTick;
     if (index >= b.count || elapsed > ZPS_EXHAUST_MAX_AGE) {

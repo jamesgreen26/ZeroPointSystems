@@ -15,13 +15,17 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL40;
@@ -42,11 +46,11 @@ import java.io.IOException;
  *     the frame, its targets sized to the main target. If none is, it stays shut: its passes cost
  *     several milliseconds, and Flywheel's instancing backend draws exhaust off screen too, so a
  *     draw alone does not mean anything shows.</li>
- *     <li>{@code AFTER_ENTITIES}, just before Flywheel draws: the layer's depth buffer gets the level's
- *     depth so far at half resolution, each pixel the furthest of the four it stands for, and its
- *     targets are cleared.</li>
- *     <li>Flywheel's draws: {@link #afterSetup} sends the exhaust material's draws into the layer,
- *     one framebuffer with three targets as draw buffers, each blended as it needs. The
+ *     <li>Flywheel's draws: at the first exhaust draw, before Flywheel sets up its state, the layer's
+ *     depth buffer gets the level's depth so far at half resolution, each pixel the furthest of the
+ *     four it stands for, and its targets are cleared. The layer is left bound, and
+ *     {@link #afterSetup} sends the exhaust material's draws into it, one framebuffer with three
+ *     targets as draw buffers, each blended as it needs. The
  *     accumulation target sums weighted colour; the revealage target multiplies down transmittance,
  *     a channel for each of the four full resolution pixels a layer pixel stands for; the third
  *     keeps the nearest exhaust depth. All are tested against the layer's depth.</li>
@@ -67,8 +71,13 @@ import java.io.IOException;
  *
  * <p>On a tiled GPU, as Apple's are, every switch away from the main target and back stores the
  * whole image and depth buffer and loads them again, about a millisecond each at Retina sizes. So
- * the frame leaves the main target only to prepare the layer and for the exhaust draws, and the
- * composite blends rather than reading a copy. Clears go where the targets are bound anyway.
+ * the frame leaves the main target once, for the exhaust draws, preparing the layer in the same
+ * trip: prepared any earlier, Flywheel's own draws into the main target between would cost a second
+ * trip. The composite blends rather than reading a copy.
+ *
+ * <p>The full screen passes, the layer's depth and clears and the composite, are scissored to the
+ * part of the screen the sections exhaust can be in cover. Outside it the layer is left as it was,
+ * never drawn into or read.
  *
  * <p>Depths are compared per pixel at the nearest exhaust, so a surface cutting through a plume puts
  * all of that pixel's exhaust on one side of it. With Fabulous graphics the level keeps translucent
@@ -96,10 +105,21 @@ public final class ExhaustLayer {
     /** Draws to the accumulation target (draw buffer 0), the revealage target (1) and nearest depth (2). */
     private static int layerFramebuffer;
 
+    /** How far past its section a cube can reach, in blocks: half the largest cube's diagonal, and some. */
+    private static final double SECTION_GROW = 1.0;
+    /** Main target pixels around the projected sections; even, so the layer's rectangle halves exactly. */
+    private static final int RECT_MARGIN = 4;
+    /** Where on screen exhaust can be this frame, in main target pixels: x0, y0, x1, y1, edges even. */
+    private static final int[] rect = new int[4];
+
     /** Whether the targets are sized for this frame, so exhaust may be drawn into them. */
     private static boolean open;
+    /** Whether the layer has been prepared this frame, whether or not that worked. */
+    private static boolean prepared;
     /** Whether the layer has its depth and has been cleared this frame, so exhaust may be drawn into it. */
     private static boolean ready;
+    /** Whether preparing the layer left it bound for the exhaust draw being set up. */
+    private static boolean leftBound;
     /** Whether exhaust was drawn this frame, so the targets have been cleared. */
     private static boolean drawn;
     /** The framebuffer an exhaust draw replaced, while one is under way; 0 otherwise. */
@@ -122,15 +142,12 @@ public final class ExhaustLayer {
         RenderLevelStageEvent.Stage stage = event.getStage();
         if (stage == RenderLevelStageEvent.Stage.AFTER_SKY) {
             // Under a shader pack the pack composites exhaust itself (see ExhaustRendering).
-            open = ExhaustParticles.active() && !ExhaustRendering.throughShaderPack()
-                    && inView(event.getFrustum()) && prepare();
+            open = ExhaustParticles.active() && !ExhaustRendering.throughShaderPack() && prepare()
+                    && screenRect(event);
+            prepared = false;
+            leftBound = false;
             ready = false;
             drawn = false;
-        } else if (stage == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-            // Everything Flywheel draws exhaust against is drawn by now, but for block entity renderers
-            if (open) {
-                ready = prepareLayer();
-            }
         } else if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             // Flywheel resets its state after drawing, which ends any redirect; this is a backstop.
             endRedirect();
@@ -143,22 +160,111 @@ public final class ExhaustLayer {
         }
     }
 
-    /** Whether any section live exhaust can be in is inside the frustum. */
-    private static boolean inView(Frustum frustum) {
+    /**
+     * Where on screen live exhaust can be this frame, in main target pixels, into {@link #rect}:
+     * every section it can be in that is inside the frustum, grown for cubes reaching out of it,
+     * projected and bounded, then grown by {@link #RECT_MARGIN} for the composite's filter, which
+     * reads a layer pixel past its own. The whole target if any of them reaches behind the eye.
+     *
+     * @return whether any such section is in view
+     */
+    private static boolean screenRect(RenderLevelStageEvent event) {
+        Frustum frustum = event.getFrustum();
+        Vec3 camera = event.getCamera().getPosition();
+        Matrix4f viewProjection = new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix());
+        Vector4f corner = new Vector4f();
+        float minX = Float.POSITIVE_INFINITY;
+        float minY = Float.POSITIVE_INFINITY;
+        float maxX = Float.NEGATIVE_INFINITY;
+        float maxY = Float.NEGATIVE_INFINITY;
+        boolean any = false;
+        boolean whole = false;
         for (long section : ExhaustParticles.trackedSections()) {
-            int x = SectionPos.sectionToBlockCoord(SectionPos.x(section));
-            int y = SectionPos.sectionToBlockCoord(SectionPos.y(section));
-            int z = SectionPos.sectionToBlockCoord(SectionPos.z(section));
-            if (frustum.isVisible(new AABB(x, y, z, x + 16, y + 16, z + 16))) {
-                return true;
+            double x = SectionPos.sectionToBlockCoord(SectionPos.x(section)) - SECTION_GROW;
+            double y = SectionPos.sectionToBlockCoord(SectionPos.y(section)) - SECTION_GROW;
+            double z = SectionPos.sectionToBlockCoord(SectionPos.z(section)) - SECTION_GROW;
+            double size = 16 + 2 * SECTION_GROW;
+            if (!frustum.isVisible(new AABB(x, y, z, x + size, y + size, z + size))) {
+                continue;
+            }
+            any = true;
+            for (int i = 0; i < 8; i++) {
+                viewProjection.transform(corner.set(
+                        (float) (x + ((i & 1) != 0 ? size : 0) - camera.x),
+                        (float) (y + ((i & 2) != 0 ? size : 0) - camera.y),
+                        (float) (z + ((i & 4) != 0 ? size : 0) - camera.z), 1f));
+                if (corner.w < 1e-3f) {
+                    whole = true;
+                    break;
+                }
+                minX = Math.min(minX, corner.x / corner.w);
+                maxX = Math.max(maxX, corner.x / corner.w);
+                minY = Math.min(minY, corner.y / corner.w);
+                maxY = Math.max(maxY, corner.y / corner.w);
+            }
+            if (whole) {
+                break;
             }
         }
-        return false;
+        if (!any) {
+            return false;
+        }
+        if (whole) {
+            rect[0] = rect[1] = 0;
+            rect[2] = width;
+            rect[3] = height;
+        } else {
+            // Even edges, so the layer's rectangle is this one halved exactly.
+            rect[0] = Math.max(0, (pixel(minX, width) - RECT_MARGIN) & ~1);
+            rect[1] = Math.max(0, (pixel(minY, height) - RECT_MARGIN) & ~1);
+            rect[2] = Math.min(width, (pixel(maxX, width) + RECT_MARGIN + 2) & ~1);
+            rect[3] = Math.min(height, (pixel(maxY, height) + RECT_MARGIN + 2) & ~1);
+            if (rect[2] <= rect[0] || rect[3] <= rect[1]) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    /** Before Flywheel sets up any draw: an exhaust draw before it is over. */
-    public static void beforeSetup() {
+    /** The pixel a normalised device coordinate falls in, along an axis this many pixels long. */
+    private static int pixel(float ndc, int size) {
+        return (int) Math.floor((Math.clamp(ndc, -1f, 1f) * 0.5f + 0.5f) * size);
+    }
+
+    /**
+     * Restricts drawing to the exhaust's rectangle, halved for the layer: the scissor test's state
+     * before, to give {@link #restoreScissor}.
+     */
+    private static int[] scissor(boolean layer) {
+        int[] before = new int[5];
+        GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, before);
+        before[4] = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST) ? 1 : 0;
+        int x0 = layer ? rect[0] / 2 : rect[0];
+        int y0 = layer ? rect[1] / 2 : rect[1];
+        int x1 = layer ? Math.min(layerWidth, (rect[2] + 1) / 2) : rect[2];
+        int y1 = layer ? Math.min(layerHeight, (rect[3] + 1) / 2) : rect[3];
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor(x0, y0, x1 - x0, y1 - y0);
+        return before;
+    }
+
+    private static void restoreScissor(int[] before) {
+        GL11.glScissor(before[0], before[1], before[2], before[3]);
+        if (before[4] == 0) {
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        }
+    }
+
+    /**
+     * Before Flywheel sets up any draw: an exhaust draw before it is over. Before the frame's first
+     * exhaust draw, the layer is prepared, here where Flywheel's state for the draw is still to come.
+     */
+    public static void beforeSetup(Material material) {
         endRedirect();
+        if (material == ExhaustRendering.MATERIAL && open && !prepared) {
+            prepared = true;
+            ready = prepareLayer();
+        }
     }
 
     /** After Flywheel sets up a draw: an exhaust draw goes to the layer, with the layer's blending. */
@@ -172,10 +278,14 @@ public final class ExhaustLayer {
             RenderSystem.colorMask(false, false, false, false);
             return;
         }
-        redirectedFrom = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        if (leftBound) {
+            leftBound = false;
+        } else {
+            redirectedFrom = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, layerFramebuffer);
+            RenderSystem.viewport(0, 0, layerWidth, layerHeight);
+        }
         redirecting = true;
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, layerFramebuffer);
-        RenderSystem.viewport(0, 0, layerWidth, layerHeight);
         // Accumulation, every draw buffer as far as Minecraft's state cache knows:
         // rgb += rgb * (a * w), alpha += a * w
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE,
@@ -244,7 +354,10 @@ public final class ExhaustLayer {
 
     /**
      * Gives the layer the level's depth so far at half resolution, the furthest of each four pixels,
-     * and clears its targets, then binds what was bound again.
+     * and clears its targets, leaving the layer bound for the exhaust draw that follows. Called in the
+     * middle of Flywheel's drawing, between one draw and the next being set up: the draw's own state,
+     * which setup then puts in place, may be trampled, but the program and vertex array Flywheel has
+     * bound already, and the textures it bound for every draw, are put back as they were.
      *
      * @return whether it could, so exhaust may be drawn into it
      */
@@ -254,11 +367,17 @@ public final class ExhaustLayer {
             return false;
         }
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        int previous = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        int vertexArray = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int arrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+        int activeTexture = GlStateManager._getActiveTexture();
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        int texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        redirectedFrom = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, layerFramebuffer);
         RenderSystem.viewport(0, 0, layerWidth, layerHeight);
-        boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        // Only the exhaust's rectangle: what's outside it is never drawn or read this frame.
+        int[] scissor = scissor(true);
 
         // Every pixel's depth is written, so there's no clearing it first
         shader.setSampler("SceneDepth", main.getDepthTextureId());
@@ -274,11 +393,18 @@ public final class ExhaustLayer {
         GL30.glClearBufferfv(GL11.GL_COLOR, 0, new float[]{0f, 0f, 0f, 0f});
         GL30.glClearBufferfv(GL11.GL_COLOR, 1, new float[]{1f, 1f, 1f, 1f});
         GL30.glClearBufferfv(GL11.GL_COLOR, 2, new float[]{NO_EXHAUST, 0f, 0f, 0f});
-        if (scissor) {
-            GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        }
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previous);
-        RenderSystem.viewport(0, 0, width, height);
+        restoreScissor(scissor);
+
+        // The quad's shader unbound itself and its textures; vanilla's immediate buffer is
+        // forgotten, so its next draw binds its vertex array again rather than trusting Flywheel's.
+        BufferUploader.invalidate();
+        GL30.glBindVertexArray(vertexArray);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, arrayBuffer);
+        GL20.glUseProgram(program);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._bindTexture(texture0);
+        GlStateManager._activeTexture(activeTexture);
+        leftBound = true;
         return true;
     }
 
@@ -349,7 +475,9 @@ public final class ExhaustLayer {
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
                 GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
+        int[] scissor = scissor(false);
         drawFullscreen(shader, GL11.GL_LEQUAL);
+        restoreScissor(scissor);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
     }

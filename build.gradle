@@ -182,6 +182,7 @@ dependencies {
     additionalRuntimeClasspath("org.jcodec:jcodec:${project.jcodec_version}")
 
     implementation(files('libs/jsapi.jar', 'libs/freetts.jar'))
+    additionalRuntimeClasspath(files('libs/jsapi.jar', 'libs/freetts.jar'))
 
     modImplementation("com.simibubi.create:create-$minecraft_version:$create_version:slim") { transitive = false }
 

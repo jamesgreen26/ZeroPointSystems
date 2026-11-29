@@ -4,9 +4,10 @@ import g_mungus.zps.blockentity.ModBlockEntities;
 import g_mungus.zps.networking.LoudspeakerTtsPacket;
 import g_mungus.zps.networking.ZPSGamePackets;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.network.PacketDistributor;
 
 public class LoudspeakerBlockEntity extends AbstractTextDataReceiver {
 
@@ -39,11 +40,10 @@ public class LoudspeakerBlockEntity extends AbstractTextDataReceiver {
     }
 
     private void sendTtsPacket(String message, BlockPos worldPos) {
-        if (level == null || level.isClientSide) return;
-        ZPSGamePackets.INSTANCE.send(
-                PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunkAt(worldPos)),
-                new LoudspeakerTtsPacket(worldPos, message)
-        );
+        // Never through level.getChunkAt: from setRemoved during a chunk unload it loads the chunk
+        // being unloaded back in, which unloads again, and so on, and the server never stops.
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        ZPSGamePackets.sendToTrackingChunk(serverLevel, new ChunkPos(worldPos), new LoudspeakerTtsPacket(worldPos, message));
     }
 
 }

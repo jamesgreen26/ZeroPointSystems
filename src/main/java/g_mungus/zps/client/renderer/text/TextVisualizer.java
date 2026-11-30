@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Decides how a run of text display text looks: which glyph each character is drawn as, and in
- * what colour. A visualizer sees its whole run at once, so it can colour by context, as script
+ * what colour, or, when it has the whole display, what's {@linkplain #draw drawn} in its place. A visualizer sees its whole run at once, so it can colour by context, as script
  * highlighting must. Lighting is not its concern; the display lights every visualizer alike.
  *
  * <p>Visualizers are registered by name in {@link TextVisualizers}, and text picks one by
@@ -49,6 +49,20 @@ public interface TextVisualizer {
      * how a visualizer decides what part of its text shows when there is too much for the display.
      */
     default @Nullable Cell[] place(String text, int columns, int rows) {
+        return null;
+    }
+
+    /**
+     * What to draw when this visualizer's tag holds all the display shows, on a display
+     * {@code columns} by {@code rows} cells big; or null to {@linkplain #place place} the text
+     * instead. Unlike {@link #place}, what's drawn needn't be the text's chars, nor as many of
+     * them: a visualizer can draw a whole picture from a short tag. Each of the chars drawn goes in
+     * the cell beside it; one with no cell, or with a cell off the display, is not drawn.
+     *
+     * <p>As anyone can write any text, a visualizer that draws something the text alone shouldn't
+     * be able to ask for is free to check the text first, and to return null if it doesn't pass.
+     */
+    default TextVisualizers.@Nullable Placed draw(String text, DyeColor dye, int columns, int rows) {
         return null;
     }
 }

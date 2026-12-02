@@ -91,9 +91,11 @@ public final class TextVisualizers {
     }
 
     /**
-     * The text placed by its visualizer, when it is one tagged run with nothing but whitespace
-     * around it and that visualizer places what it is given; null otherwise, to lay it out as words.
+     * The text drawn or placed by its visualizer, when it is one tagged run with nothing but
+     * whitespace around it and that visualizer draws or places what it is given; null otherwise, to
+     * lay it out as words.
      *
+     * @see TextVisualizer#draw
      * @see TextVisualizer#place
      */
     public static @Nullable Placed place(String text, DyeColor dye, int columns, int rows) {
@@ -118,6 +120,10 @@ public final class TextVisualizers {
             return null;
         }
         String run = whole.substring(openEnd + 1, whole.length() - closeTag.length());
+        Placed drawn = visualizer.draw(run, dye, columns, rows);
+        if (drawn != null && drawn.chars().size() == drawn.cells().length) {
+            return drawn;
+        }
         TextVisualizer.Cell[] cells = visualizer.place(run, columns, rows);
         if (cells == null || cells.length != run.length()) {
             return null;

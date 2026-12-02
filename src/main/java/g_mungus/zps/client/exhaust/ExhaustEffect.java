@@ -43,6 +43,11 @@ final class ExhaustEffect implements Effect {
      * the end as the used part grows and shrinks, and are never touched otherwise; slots without a
      * live particle collapse to nothing in the shader. A backend change makes a new visual, so which
      * way it draws is settled once.
+     *
+     * <p>A new visual is filled as it is made, not at its first frame: when Flywheel moves its render
+     * origin, which a camera riding a ship does every so many blocks, it remakes every visual in
+     * place of that frame's update, so a visual left empty until {@link #beginFrame} would draw no
+     * exhaust for that frame.
      */
     private static final class Visual extends AbstractVisual
             implements EffectVisual<ExhaustEffect>, SimpleDynamicVisual, ShaderLightVisual {
@@ -54,6 +59,7 @@ final class ExhaustEffect implements Effect {
 
         Visual(VisualizationContext ctx, ClientLevel level, float partialTick) {
             super(ctx, level, partialTick);
+            syncInstances();
         }
 
         /** Particles are lit from Flywheel's light sections, which only hold what is asked for. */
@@ -61,15 +67,24 @@ final class ExhaustEffect implements Effect {
         public void setSectionCollector(SectionCollector sections) {
             this.sections = sections;
             trackedSections = null;
+            syncSections();
         }
 
         @Override
         public void beginFrame(DynamicVisual.Context ctx) {
+            syncSections();
+            syncInstances();
+        }
+
+        private void syncSections() {
             LongSet tracked = ExhaustParticles.trackedSections();
             if (sections != null && tracked != trackedSections) {
                 trackedSections = tracked;
                 sections.sections(tracked);
             }
+        }
+
+        private void syncInstances() {
             int wanted = ExhaustParticles.slotsInUse();
             while (instances.size() > wanted) {
                 instances.removeLast().delete();

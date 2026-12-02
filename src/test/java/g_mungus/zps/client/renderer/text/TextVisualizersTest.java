@@ -87,8 +87,44 @@ public class TextVisualizersTest {
         }
     };
 
+    /** Draws "ok" as a column of four pixels, whatever its text's length, but nothing else. */
+    private static final TextVisualizer STAMP = new TextVisualizer() {
+        @Override
+        public List<VisualGlyph> visualize(String text, DyeColor dye) {
+            return text.chars().mapToObj(c -> new VisualGlyph((char) c, 0)).toList();
+        }
+
+        @Override
+        public TextVisualizers.Placed draw(String text, DyeColor dye, int columns, int rows) {
+            if (!text.equals("ok")) {
+                return null;
+            }
+            List<TextVisualizers.VisualChar> chars = new ArrayList<>();
+            Cell[] cells = new Cell[4];
+            for (int i = 0; i < cells.length; i++) {
+                chars.add(new TextVisualizers.VisualChar(' ', ' ', 0xFF0000, true));
+                cells[i] = new Cell(0, i);
+            }
+            return new TextVisualizers.Placed(chars, cells);
+        }
+    };
+
     private static final Map<String, TextVisualizer> PLACING =
-            Map.of(TextVisualizers.DEFAULT_NAME, TextVisualizers.DEFAULT, "row", ROW, "shout", SHOUT);
+            Map.of(TextVisualizers.DEFAULT_NAME, TextVisualizers.DEFAULT, "row", ROW, "shout", SHOUT, "stamp", STAMP);
+
+    @Test
+    void textAllInOneDrawingTagIsDrawnWhateverItsLength() {
+        TextVisualizers.Placed placed = TextVisualizers.place("<stamp>ok</stamp>", DyeColor.WHITE, 12, 12, PLACING);
+        assertEquals(4, placed.chars().size());
+        assertEquals(new TextVisualizer.Cell(0, 3), placed.cells()[3]);
+    }
+
+    @Test
+    void drawingTagThatDeclinesFlowsAsWords() {
+        assertNull(TextVisualizers.place("<stamp>no</stamp>", DyeColor.WHITE, 12, 12, PLACING));
+        // Not alone on the display, so never asked
+        assertNull(TextVisualizers.place("x <stamp>ok</stamp>", DyeColor.WHITE, 12, 12, PLACING));
+    }
 
     @Test
     void textAllInOnePlacingTagIsPlaced() {

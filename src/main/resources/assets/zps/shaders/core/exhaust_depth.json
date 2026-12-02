@@ -1,0 +1,9 @@
+{
+    "vertex": "zps:exhaust_fullscreen",
+    "fragment": "zps:exhaust_depth",
+    "samplers": [
+        { "name": "SceneDepth" }
+    ],
+    "uniforms": [
+    ]
+}

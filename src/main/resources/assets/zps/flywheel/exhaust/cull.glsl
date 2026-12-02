@@ -6,7 +6,7 @@ void flw_transformBoundingSphere(in FlwInstance i, inout vec3 center, inout floa
     // Colorwheel's shadow culling: exhaust casts no shadow (see exhaust.vert).
     bool drawn = false;
 #else
-    bool drawn = zps_exhaustBatchBounds(i.slot, center, radius);
+    bool drawn = zps_exhaustBatchBounds(zps_exhaustBatchOf(i.slot), center, radius);
 #endif
     if (!drawn) {
         center = vec3(1e9);

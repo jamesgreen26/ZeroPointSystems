@@ -1,16 +1,16 @@
 package g_mungus.zps.client.video;
 
-import org.jcodec.api.FrameGrab;
-import org.jcodec.api.JCodecException;
-import org.jcodec.api.PictureWithMetadata;
-import org.jcodec.common.DemuxerTrackMeta;
-import org.jcodec.common.io.ByteBufferSeekableByteChannel;
-import org.jcodec.common.model.ColorSpace;
-import org.jcodec.common.model.Picture;
-import org.jcodec.common.model.Rect;
-import org.jcodec.common.model.Size;
-import org.jcodec.scale.ColorUtil;
-import org.jcodec.scale.Transform;
+import g_mungus.zps.shadow.jcodec.api.FrameGrab;
+import g_mungus.zps.shadow.jcodec.api.JCodecException;
+import g_mungus.zps.shadow.jcodec.api.PictureWithMetadata;
+import g_mungus.zps.shadow.jcodec.common.DemuxerTrackMeta;
+import g_mungus.zps.shadow.jcodec.common.io.ByteBufferSeekableByteChannel;
+import g_mungus.zps.shadow.jcodec.common.model.ColorSpace;
+import g_mungus.zps.shadow.jcodec.common.model.Picture;
+import g_mungus.zps.shadow.jcodec.common.model.Rect;
+import g_mungus.zps.shadow.jcodec.common.model.Size;
+import g_mungus.zps.shadow.jcodec.scale.ColorUtil;
+import g_mungus.zps.shadow.jcodec.scale.Transform;
 import org.w3c.dom.Node;
 
 import javax.imageio.ImageIO;

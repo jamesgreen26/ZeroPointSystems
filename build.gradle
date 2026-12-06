@@ -1,6 +1,7 @@
 plugins {
     id 'maven-publish'
     id 'net.neoforged.moddev' version '2.0.137'
+    id 'com.gradleup.shadow' version '8.3.6' apply false
 }
 
 configurations {
@@ -11,6 +12,9 @@ configurations {
     // Libraries whose classes are merged into the mod jar itself, without their dependencies.
     shade
     implementation.extendsFrom shade
+    // Libraries that other mods also ship. relocateShaded moves their packages under g_mungus.zps.shadow
+    // and the result is merged into the mod jar like shade.
+    relocatedShade
 }
 
 group = project.maven_group
@@ -49,6 +53,38 @@ neoForge {
     mods {
         zps {
             sourceSet sourceSets.main
+        }
+    }
+}
+
+// Packages of relocatedShade libraries, each moved to g_mungus.zps.shadow.<name> so ZPS's copy can't clash
+// with another mod's over the module or packages. ZPS code imports the relocated names.
+def shadedRelocations = [
+        'org.jcodec': 'jcodec',
+]
+
+def relocateShaded = tasks.register('relocateShaded', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    configurations = [project.configurations.relocatedShade]
+    shadedRelocations.each { from, to -> relocate from, "g_mungus.zps.shadow.${to}" }
+    exclude 'module-info.class'
+    exclude 'META-INF/MANIFEST.MF'
+    exclude 'META-INF/maven/**'
+    // JCodec bundles the JAAD AAC decoder but never calls it, and ZPS only decodes video frames.
+    exclude 'net/sourceforge/jaad/**'
+    archiveBaseName = 'relocated-shade'
+    archiveVersion = ''
+    archiveClassifier = ''
+    destinationDirectory = layout.buildDirectory.dir('relocated')
+    // A library can carry packages besides its own (as JCodec does JAAD); any left unrelocated would clash
+    // again, so each must be relocated in shadedRelocations or excluded above.
+    doLast {
+        def stray = new java.util.zip.ZipFile(outputs.files.singleFile).withCloseable { zip ->
+            zip.entries().toList()*.name
+                    .findAll { it.endsWith('.class') && !it.startsWith('g_mungus/zps/shadow/') }
+                    .collect { it.substring(0, it.lastIndexOf('/')).replace('/', '.') }
+        }
+        if (stray) {
+            throw new GradleException("relocateShaded left packages unrelocated, add them to shadedRelocations: ${stray.unique().sort()}")
         }
     }
 }
@@ -103,8 +139,6 @@ repositories {
     maven { url = "https://maven.theillusivec4.top/" }
     maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven" }
     maven { url = "https://api.modrinth.com/maven" }
-    maven { url = "https://maven.ithundxr.dev/mirror" }
-    maven { url = "https://maven.ithundxr.dev/snapshots" }
     flatDir {
         dirs 'libs'
     }
@@ -162,14 +196,12 @@ dependencies {
     // Not a mod, so local runs need it on the classpath too, as for FreeTTS below.
     additionalRuntimeClasspath("g_mungus:munguscript:0.2.2")
 
-    // H.264 decoding for MP4s in /zps_client convert_gif. Not a mod, so local runs need it on the classpath too.
-    jarJar(implementation("org.jcodec:jcodec:${project.jcodec_version}")) {
-        version {
-            strictly "[${project.jcodec_version},)"
-            prefer project.jcodec_version
-        }
-    }
-    additionalRuntimeClasspath("org.jcodec:jcodec:${project.jcodec_version}")
+    // Every relocatedShade library, relocated (see relocateShaded) into one jar that is merged like shade.
+    shade(files(relocateShaded))
+    additionalRuntimeClasspath(files(relocateShaded))
+
+    // H.264 decoding for MP4s in /zps_client convert_gif.
+    relocatedShade("org.jcodec:jcodec:${project.jcodec_version}") { transitive = false }
 
     jarJar(api("dev.ryanhcode.sable-companion:sable-companion-common-${project.minecraft_version}:[${project.sable_companion_version},)")) {
         version {

@@ -47,4 +47,10 @@ public interface GridPhysics {
 
     /** {@code direction}, in the world's axes, turned into the grid's own. */
     Vec3 toGridDirection(Vec3 direction);
+
+    /** {@code position}, in the grid's block space, placed in the world. */
+    Vec3 toWorldPosition(Vec3 position);
+
+    /** {@code position}, in the world, placed in the grid's block space. */
+    Vec3 toGridPosition(Vec3 position);
 }

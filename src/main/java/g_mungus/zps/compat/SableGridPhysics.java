@@ -92,4 +92,14 @@ public final class SableGridPhysics implements GridPhysics {
     public Vec3 toGridDirection(Vec3 direction) {
         return subLevel.logicalPose().transformNormalInverse(direction);
     }
+
+    @Override
+    public Vec3 toWorldPosition(Vec3 position) {
+        return subLevel.logicalPose().transformPosition(position);
+    }
+
+    @Override
+    public Vec3 toGridPosition(Vec3 position) {
+        return subLevel.logicalPose().transformPositionInverse(position);
+    }
 }

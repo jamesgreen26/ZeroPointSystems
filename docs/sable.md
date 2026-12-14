@@ -26,6 +26,8 @@ Produced by: `sublevel`
 | `bounding_box` | Vec Box | The sublevel bounding box dimensions in local space, in blocks. Does not change as the sublevel rotates. Returns zero if not inside a sublevel. |
 | `dir_to_local <direction>` | Vec Dir | Transforms the given direction from world space to ship space. |
 | `dir_to_world <direction>` | Vec Dir | Transforms the given direction from ship space to world space. |
+| `pos_to_local <position>` | Vec Pos | Transforms the given position from world space to ship space. |
+| `pos_to_world <position>` | Vec Pos | Transforms the given position from ship space to world space. |
 
 ---
 

@@ -221,5 +221,17 @@ public class VSCompat {
             return VectorConversionsMCKt.toMinecraft(ship.getTransform()
                     .transformDirectionNoScalingFromWorldToShip(VectorConversionsMCKt.toJOML(direction), new Vector3d()));
         }
+
+        @Override
+        public Vec3 toWorldPosition(Vec3 position) {
+            return VectorConversionsMCKt.toMinecraft(ship.getTransform().getShipToWorld()
+                    .transformPosition(VectorConversionsMCKt.toJOML(position)));
+        }
+
+        @Override
+        public Vec3 toGridPosition(Vec3 position) {
+            return VectorConversionsMCKt.toMinecraft(ship.getTransform().getWorldToShip()
+                    .transformPosition(VectorConversionsMCKt.toJOML(position)));
+        }
     }
 }

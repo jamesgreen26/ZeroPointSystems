@@ -25,13 +25,15 @@ import java.util.concurrent.ConcurrentMap;
  *
  * <p>The keys belong to the block, not to the player's controls: each controller is bound on its own,
  * from its own screen, and goes to clients with the block so the rider's client knows what to read.
- * They are GLFW key codes, kept as plain ints because the server never loads GLFW.
+ * Each is a keyboard key, a gamepad button or a gamepad axis direction, as {@link ControllerBindings}
+ * numbers them. A key or button drives its channel full on or off; an axis drives it as far as it is
+ * pushed.
  */
 public abstract class ControllerBlockEntity<T extends ControllerSeatEntity> extends RideableNetworkTerminal<T>
         implements RedstoneSendingTerminal {
 
-    /** GLFW's code for a key that is not bound. */
-    public static final int UNBOUND = -1;
+    /** A channel that is not bound. */
+    public static final int UNBOUND = ControllerBindings.UNBOUND;
 
     /** W A S D; then the arrow keys up, left, down, right; then Z X C V — the keybinds of 2.6. */
     private static final int[] DEFAULT_KEYS = {87, 65, 83, 68, 265, 263, 264, 262, 90, 88, 67, 86};
@@ -74,11 +76,17 @@ public abstract class ControllerBlockEntity<T extends ControllerSeatEntity> exte
         return outputSignals.getOrDefault(channel, 0);
     }
 
-    /** Sets every output from a bitmask of the pressed keys, bit 0 being the first channel. */
-    public void setPressed(int mask) {
+    /** Sets every output to the rider's input, one strength per channel; channels past the end are turned off. */
+    public void setSignals(int[] strengths) {
         for (int i = 0; i < channelCount(); i++) {
-            supplySignal(firstChannel() + i, (mask & (1 << i)) != 0 ? 15 : 0);
+            int strength = i < strengths.length ? strengths[i] : 0;
+            supplySignal(firstChannel() + i, Math.clamp(strength, 0, 15));
         }
+    }
+
+    /** Turns every output off, as when the rider leaves. */
+    public void clearSignals() {
+        setSignals(new int[0]);
     }
 
     /** Lights the screen while someone is riding; the seat keeps this in step with its rider. */

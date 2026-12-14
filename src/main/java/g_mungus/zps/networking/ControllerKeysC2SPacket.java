@@ -1,6 +1,7 @@
 package g_mungus.zps.networking;
 
 import g_mungus.zps.ZPSMod;
+import g_mungus.zps.blockentity.ControllerBindings;
 import g_mungus.zps.blockentity.ControllerBlockEntity;
 import g_mungus.zps.compat.Compat;
 import net.minecraft.core.BlockPos;
@@ -15,12 +16,10 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.Arrays;
 
-/** What the controller's key screen sends whenever a key changes: all of them, one per channel. */
+/** What the controller's key screen sends whenever a binding changes: all of them, one per channel. */
 public record ControllerKeysC2SPacket(BlockPos blockPos, int[] keys) implements CustomPacketPayload {
     public static final Type<ControllerKeysC2SPacket> TYPE = new Type<>(ZPSMod.resource("controller_keys"));
 
-    /** GLFW_KEY_LAST; anything above it is not a key. */
-    private static final int LAST_KEY = 348;
     private static final int MAX_KEYS = 12;
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ControllerKeysC2SPacket> STREAM_CODEC = StreamCodec.composite(
@@ -43,7 +42,7 @@ public record ControllerKeysC2SPacket(BlockPos blockPos, int[] keys) implements 
                 return;
             }
             int[] keys = Arrays.stream(packet.keys)
-                    .map(key -> key < 0 || key > LAST_KEY ? ControllerBlockEntity.UNBOUND : key)
+                    .map(key -> ControllerBindings.isValid(key) ? key : ControllerBlockEntity.UNBOUND)
                     .toArray();
             controller.setKeys(keys);
         });

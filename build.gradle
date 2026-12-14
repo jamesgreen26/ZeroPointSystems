@@ -375,7 +375,9 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 // --- Publishing to CurseForge and Modrinth ---------------------------------------------------
-// ./gradlew publishMods         uploads the release jar to both, with this version's CHANGELOG.md section.
+// ./gradlew publishMods          previews the release (jar, versions, dependencies, this version's
+//                                CHANGELOG.md section), asks, then uploads to both.
+// ./gradlew publishMods -Pyes     publishes without asking (no terminal, e.g. CI).
 // ./gradlew publishMods -PdryRun  does everything but upload (output under build/publishMods).
 // Tokens: CURSEFORGE_TOKEN and MODRINTH_TOKEN in ~/.gradle/gradle.properties, or the environment.
 
@@ -399,33 +401,44 @@ def changelogSection = providers.fileContents(layout.projectDirectory.file('CHAN
 def publishToken = { String name -> providers.gradleProperty(name).orElse(providers.environmentVariable(name)) }
 def publishDryRun = providers.gradleProperty('dryRun').isPresent()
 
+// What goes out, in one place: the upload and the preview before it both read these.
+def releaseJar = tasks.named('jar').flatMap { it.archiveFile }
+def releaseName = "Zero Point Systems ${project.mod_version}"
+def releaseLoader = 'neoforge'
+def releaseJava = JavaVersion.VERSION_21
+def curseforgeProject = '1283072'
+def modrinthProject = 'zps'
+def modrinthProjectId = '6sObdFxl'  // the upload takes only the 8-character ID, not the slug
+def requiredMods = ['kotlin-for-forge', 'kelvin-vs']  // the same slugs on both sites
+def optionalMods = ['create', 'sable']
+
 publishMods {
-    file = tasks.named('jar').flatMap { it.archiveFile }
+    file = releaseJar
     changelog = changelogSection
     type = STABLE
-    displayName = "Zero Point Systems ${project.mod_version}"
+    displayName = releaseName
     version = project.mod_version
-    modLoaders.add('neoforge')
+    modLoaders.add(releaseLoader)
     dryRun = publishDryRun
 
     curseforge {
         accessToken = publishToken('CURSEFORGE_TOKEN')
-        projectId = '1283072'
+        projectId = curseforgeProject
         minecraftVersions.add(project.minecraft_version)
-        javaVersions.add(JavaVersion.VERSION_21)
+        javaVersions.add(releaseJava)
         clientRequired = true
         serverRequired = true
         changelogType = 'markdown'
-        requires('kotlin-for-forge', 'kelvin-vs')
-        optional('create', 'sable')
+        requires(*requiredMods)
+        optional(*optionalMods)
     }
 
     modrinth {
         accessToken = publishToken('MODRINTH_TOKEN')
-        projectId = 'zps'
+        projectId = modrinthProjectId
         minecraftVersions.add(project.minecraft_version)
-        requires('kotlin-for-forge', 'kelvin-vs')
-        optional('create', 'sable')
+        requires(*requiredMods)
+        optional(*optionalMods)
     }
 }
 
@@ -434,7 +447,7 @@ def checkVersionUnpublished = tasks.register('checkVersionUnpublished') {
     def versionNumber = project.mod_version
     onlyIf { !publishDryRun }
     doLast {
-        def connection = new URL('https://api.modrinth.com/v2/project/zps/version').openConnection()
+        def connection = new URL("https://api.modrinth.com/v2/project/${modrinthProject}/version").openConnection()
         connection.setRequestProperty('User-Agent', 'ZeroPointSystems-build')
         def published = new groovy.json.JsonSlurper().parse(connection.inputStream)
         if (published.any { it.version_number == versionNumber }) {
@@ -442,4 +455,49 @@ def checkVersionUnpublished = tasks.register('checkVersionUnpublished') {
         }
     }
 }
-tasks.named('publishMods') { dependsOn checkVersionUnpublished }
+
+/**
+ * Shows what is about to go out and asks before anything is uploaded. Every upload task waits on
+ * it, so publishCurseforge and publishModrinth on their own ask too. Gradle's prompt is the one
+ * `gradle init` uses (internal API); with no terminal to ask, as in IntelliJ's Gradle runner,
+ * nothing is published unless -Pyes says so up front.
+ */
+def confirmPublish = tasks.register('confirmPublish') {
+    def inputHandler = project.services.get(org.gradle.api.internal.tasks.userinput.UserInputHandler)
+    def preApproved = providers.gradleProperty('yes').isPresent()
+    def minecraftVersion = project.minecraft_version
+    dependsOn checkVersionUnpublished
+    inputs.file(releaseJar)
+    onlyIf { !publishDryRun }
+    doLast {
+        def jarFile = releaseJar.get().asFile
+        def preview = """
+            |==================== About to publish ====================
+            |${releaseName} (release)
+            |File:       ${jarFile} (${String.format('%.1f', jarFile.length() / 1048576d)} MB)
+            |Minecraft:  ${minecraftVersion}    Loader: ${releaseLoader}    Java: ${releaseJava.majorVersion}
+            |Sites:      CurseForge ${curseforgeProject}, Modrinth ${modrinthProject}
+            |Requires:   ${requiredMods.join(', ')}
+            |Optional:   ${optionalMods.join(', ')}
+            |
+            |Changelog:
+            |${changelogSection.get()}
+            |==========================================================""".stripMargin()
+        if (preApproved) {
+            println preview
+            println 'Publishing: approved with -Pyes.'
+            return
+        }
+        // The preview goes in the question itself: Gradle's console holds a task's printed output
+        // back until the task ends, so printed first it would only show up after the answer.
+        Boolean answer = inputHandler.askYesNoQuestion(preview + '\nPublish this to CurseForge and Modrinth?')
+        if (answer == null) {
+            println preview
+            throw new GradleException('No terminal to confirm from: nothing was published. Run ./gradlew publishMods in a terminal, or add -Pyes to publish without asking.')
+        }
+        if (!answer) {
+            throw new GradleException('Publishing cancelled: nothing was uploaded.')
+        }
+    }
+}
+tasks.matching { it.name in ['publishCurseforge', 'publishModrinth'] }.configureEach { dependsOn confirmPublish }

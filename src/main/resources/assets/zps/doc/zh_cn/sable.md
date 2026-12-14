@@ -26,6 +26,8 @@
 | `bounding_box` | Vec Box | 局部空间中的子维度边界框，单位为格。不会因子维度旋转而变。不在子维度内返回零。                                       |
 | `dir_to_local <方向>` | Vec Dir | 将所给方向从世界空间变换到船体空间。 |
 | `dir_to_world <方向>` | Vec Dir | 将所给方向从船体空间变换到世界空间。 |
+| `pos_to_local <坐标>` | Vec Pos | 将所给坐标从世界空间变换到船体空间。 |
+| `pos_to_world <坐标>` | Vec Pos | 将所给坐标从船体空间变换到世界空间。 |
 
 ---
 

@@ -73,7 +73,7 @@ if held_item id == value_of(page_contents get_line 0) use 6 1 4
 
 ## Vec Pos
 
-A floating-point position. Produced by: `pos center`, `ship pos`, `sublevel pos`
+A floating-point position. Produced by: `pos center`, `ship pos`, `ship pos_to_local`, `ship pos_to_world`, `sublevel pos`
 
 | Mapper | Output | Description |
 |--------|--------|-------------|

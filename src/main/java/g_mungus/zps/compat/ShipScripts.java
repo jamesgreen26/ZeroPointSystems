@@ -57,6 +57,10 @@ public final class ShipScripts {
         Vec3 toWorldDirection(Vec3 direction);
 
         Vec3 toGridDirection(Vec3 direction);
+
+        Vec3 toWorldPosition(Vec3 position);
+
+        Vec3 toGridPosition(Vec3 position);
     }
 
     /** A ship. Reads as its name where text is wanted. */
@@ -109,6 +113,11 @@ public final class ShipScripts {
                 ZPSScriptTypes.VEC_DIR, (ship, direction, context) -> ship.toGridDirection(direction)));
         safe.accept(ZPSNodes.argumentMapper("dir_to_world", SHIP, ZPSScriptTypes.VEC_DIR, "direction",
                 ZPSScriptTypes.VEC_DIR, (ship, direction, context) -> ship.toWorldDirection(direction)));
+        // A position moved between the world and the ship's block space, where its own blocks are
+        safe.accept(ZPSNodes.argumentMapper("pos_to_local", SHIP, ZPSScriptTypes.VEC_POS, "position",
+                ZPSScriptTypes.VEC_POS, (ship, position, context) -> ship.toGridPosition(position)));
+        safe.accept(ZPSNodes.argumentMapper("pos_to_world", SHIP, ZPSScriptTypes.VEC_POS, "position",
+                ZPSScriptTypes.VEC_POS, (ship, position, context) -> ship.toWorldPosition(position)));
     }
 
     /** The grid of a physics step. What only the server tick knows is never read here, see above. */
@@ -163,6 +172,16 @@ public final class ShipScripts {
         public Vec3 toGridDirection(Vec3 direction) {
             return physics.toGridDirection(direction);
         }
+
+        @Override
+        public Vec3 toWorldPosition(Vec3 position) {
+            return physics.toWorldPosition(position);
+        }
+
+        @Override
+        public Vec3 toGridPosition(Vec3 position) {
+            return physics.toGridPosition(position);
+        }
     }
 
     /** No grid: a target in the world, which stands still where it is, along the world's axes. */
@@ -215,6 +234,16 @@ public final class ShipScripts {
         @Override
         public Vec3 toGridDirection(Vec3 direction) {
             return direction;
+        }
+
+        @Override
+        public Vec3 toWorldPosition(Vec3 position) {
+            return position;
+        }
+
+        @Override
+        public Vec3 toGridPosition(Vec3 position) {
+            return position;
         }
     }
 }

@@ -72,7 +72,7 @@ if held_item id == value_of(page_contents get_line 0) use 6 1 4
 
 ## Vec Pos
 
-浮点数位置。获取自：`pos center`、`ship pos`、`sublevel pos`
+浮点数位置。获取自：`pos center`、`ship pos`、`ship pos_to_local`、`ship pos_to_world`、`sublevel pos`
 
 | 映射器                | 输出     | 描述                         |
 | --------------------- | -------- | ---------------------------- |

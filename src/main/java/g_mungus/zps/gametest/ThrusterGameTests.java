@@ -7,6 +7,7 @@ import g_mungus.zps.block.gas.ThrusterBlock;
 import g_mungus.zps.block.gas.core.GasEdgeNegotiator;
 import g_mungus.zps.blockentity.gas.ThrusterBlockEntity;
 import g_mungus.zps.blockentity.gas.ThrusterPropellant;
+import g_mungus.zps.commands.api.ZPSScriptTypes;
 import g_mungus.zps.commands.api_impl.ScriptCommandFailure;
 import g_mungus.zps.commands.api_impl.ZPSScripts;
 import g_mungus.zps.commands.phystick.PhysTickProgrammableTarget;
@@ -552,6 +553,39 @@ public class ThrusterGameTests {
         });
     }
 
+    /**
+     * {@code pos_to_local} places a world position in the ship's block space, and {@code pos_to_world} back: aiming
+     * from the centre of mass at a point to the world's north pushes north in the ship's axes.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void posToLocalAndPosToWorld_moveBetweenTheSpaces(GameTestHelper helper) {
+        if (!Compat.isVSLoaded()) {
+            helper.succeed();
+            return;
+        }
+        ThrusterBlockEntity thruster = placeThruster(helper, THRUSTER, Direction.SOUTH, 0);
+        feed(helper, THRUSTER, ModGases.STELLANE, MOLES);
+        Quaterniond turned = new Quaterniond().rotateY(Math.toRadians(30));
+        helper.runAfterDelay(BURN_TICKS, () -> {
+            double full = ThrusterBlockEntity.maxThrust();
+            // The fake grid's centre of mass is the thruster's centre, where it sits in the world as well.
+            Vec3 north = Vec3.atCenterOf(helper.absolutePos(THRUSTER)).add(0, 0, -10);
+            String at = ZPSScriptTypes.formatVec3(north);
+            program(helper, thruster, "thrust_vec value_of(ship com direction_to value_of(ship pos_to_local " + at + "))");
+            Vec3 local = stepTurned(helper, thruster, turned);
+            Vector3d expected = turned.conjugate(new Quaterniond()).transform(new Vector3d(0, 0, -full));
+            helper.assertTrue(local.distanceTo(new Vec3(expected.x, expected.y, expected.z)) < 1e-6,
+                    "pos_to_local should place a point to the world's north along the ship's turned north, pushes "
+                            + local);
+            program(helper, thruster, "thrust_vec value_of(ship com direction_to value_of(ship pos_to_local "
+                    + "value_of(ship pos_to_world " + at + ")))");
+            Vec3 back = stepTurned(helper, thruster, turned);
+            helper.assertTrue(back.distanceTo(new Vec3(0, 0, -full)) < 1e-6,
+                    "pos_to_world then pos_to_local should give the position back, pushes " + back);
+            helper.succeed();
+        });
+    }
+
     /** As {@link #step}, unmoving, the grid turned by {@code rotation}. */
     private static Vec3 stepTurned(GameTestHelper helper, ThrusterBlockEntity thruster, Quaterniond rotation) {
         RecordingPhysics physics = new RecordingPhysics(Vec3.atCenterOf(helper.absolutePos(THRUSTER)), Vec3.ZERO, 1,
@@ -809,6 +843,17 @@ public class ThrusterGameTests {
         @Override
         public Vec3 toGridDirection(Vec3 direction) {
             return turn(rotation.conjugate(new Quaterniond()), direction);
+        }
+
+        /** Turned about the centre of mass, which is where the grid is in the world. */
+        @Override
+        public Vec3 toWorldPosition(Vec3 position) {
+            return centreOfMass.add(toWorldDirection(position.subtract(centreOfMass)));
+        }
+
+        @Override
+        public Vec3 toGridPosition(Vec3 position) {
+            return centreOfMass.add(toGridDirection(position.subtract(centreOfMass)));
         }
 
         private static Vec3 turn(Quaterniond rotation, Vec3 direction) {

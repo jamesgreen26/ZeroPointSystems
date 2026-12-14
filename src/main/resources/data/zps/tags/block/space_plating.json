@@ -8,6 +8,10 @@
     "zps:riveted_space_plating_stairs",
     "zps:riveted_space_plating_slab",
     "zps:riveted_space_plating_wall",
+    "zps:aluminum_plating",
+    "zps:aluminum_plating_stairs",
+    "zps:aluminum_plating_slab",
+    "zps:aluminum_plating_wall",
     "zps:red_space_plating",
     "zps:red_space_plating_stairs",
     "zps:red_space_plating_slab",
@@ -75,7 +79,263 @@
     "zps:agate_space_plating",
     "zps:agate_space_plating_stairs",
     "zps:agate_space_plating_slab",
-    "zps:agate_space_plating_wall"
+    "zps:agate_space_plating_wall",
+    {
+      "id": "zps:maroon_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:maroon_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:maroon_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:maroon_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:rose_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:rose_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:rose_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:rose_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:coral_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:coral_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:coral_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:coral_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:ginger_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:ginger_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:ginger_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:ginger_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:tan_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:tan_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:tan_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:tan_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:beige_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:beige_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:beige_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:beige_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:amber_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:amber_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:amber_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:amber_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:olive_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:olive_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:olive_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:olive_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:forest_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:forest_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:forest_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:forest_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:verdant_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:verdant_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:verdant_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:verdant_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:teal_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:teal_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:teal_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:teal_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:mint_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:mint_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:mint_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:mint_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:aqua_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:aqua_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:aqua_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:aqua_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:slate_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:slate_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:slate_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:slate_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:navy_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:navy_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:navy_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:navy_space_plating_wall",
+      "required": false
+    },
+    {
+      "id": "zps:indigo_space_plating",
+      "required": false
+    },
+    {
+      "id": "zps:indigo_space_plating_stairs",
+      "required": false
+    },
+    {
+      "id": "zps:indigo_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:indigo_space_plating_wall",
+      "required": false
+    }
   ],
   "replace": false
 }

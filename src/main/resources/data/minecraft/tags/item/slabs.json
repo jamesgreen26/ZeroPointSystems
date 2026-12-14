@@ -2,6 +2,7 @@
   "values": [
     "zps:space_plating_slab",
     "zps:riveted_space_plating_slab",
+    "zps:aluminum_plating_slab",
     "zps:red_space_plating_slab",
     "zps:orange_space_plating_slab",
     "zps:yellow_space_plating_slab",
@@ -19,7 +20,70 @@
     "zps:light_gray_space_plating_slab",
     "zps:chrome_space_plating_slab",
     "zps:agate_space_plating_slab",
-    "zps:aluminum_plating_slab"
+    {
+      "id": "zps:maroon_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:rose_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:coral_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:ginger_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:tan_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:beige_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:amber_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:olive_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:forest_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:verdant_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:teal_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:mint_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:aqua_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:slate_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:navy_space_plating_slab",
+      "required": false
+    },
+    {
+      "id": "zps:indigo_space_plating_slab",
+      "required": false
+    }
   ],
   "replace": false
 }

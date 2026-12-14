@@ -298,6 +298,7 @@ dependencies {
     compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
     runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
     runtimeOnly("maven.modrinth:spark:${spark_version}")
+    localRuntime("maven.modrinth:dye-depot:CLaWmYU6")
 
     //noinspection DifferentStdlibGradleVersion
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10")

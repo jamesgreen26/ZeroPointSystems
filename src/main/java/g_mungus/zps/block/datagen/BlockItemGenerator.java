@@ -19,10 +19,10 @@ public class BlockItemGenerator {
     }
 
     public static void generateWallTag() {
-        List<String> walls = new ArrayList<>();
+        List<Object> walls = new ArrayList<>();
         blocksToDatagen.forEach((name, types) -> {
             if (types.contains(BlockType.wall)) {
-                walls.add("zps:" + name + "_wall");
+                walls.add(BlockDataGenerator.tagEntry(name, "zps:" + name + "_wall"));
             }
         });
         String path = FOLDER + "data/minecraft/tags/item/walls.json";
@@ -30,10 +30,10 @@ public class BlockItemGenerator {
     }
 
     public static void generateStairTag() {
-        List<String> stairs = new ArrayList<>();
+        List<Object> stairs = new ArrayList<>();
         blocksToDatagen.forEach((name, types) -> {
             if (types.contains(BlockType.stairs)) {
-                stairs.add("zps:" + name + "_stairs");
+                stairs.add(BlockDataGenerator.tagEntry(name, "zps:" + name + "_stairs"));
             }
         });
         String path = FOLDER + "data/minecraft/tags/item/stairs.json";
@@ -41,10 +41,10 @@ public class BlockItemGenerator {
     }
 
     public static void generateSlabTag() {
-        List<String> slabs = new ArrayList<>();
+        List<Object> slabs = new ArrayList<>();
         blocksToDatagen.forEach((name, types) -> {
             if (types.contains(BlockType.slab)) {
-                slabs.add("zps:" + name + "_slab");
+                slabs.add(BlockDataGenerator.tagEntry(name, "zps:" + name + "_slab"));
             }
         });
         String path = FOLDER + "data/minecraft/tags/item/slabs.json";

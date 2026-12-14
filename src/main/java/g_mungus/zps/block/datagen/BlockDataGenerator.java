@@ -1,5 +1,11 @@
 package g_mungus.zps.block.datagen;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -13,7 +19,19 @@ public class BlockDataGenerator {
     public static final String FOLDER = "src/main/resources/";
     private static final Logger log = LoggerFactory.getLogger(BlockDataGenerator.class);
 
+    public static final String DYE_DEPOT_MOD_ID = "dye_depot";
+
+    /** The dyes Dye Depot adds; each gets a space plating colour while Dye Depot is loaded. */
+    public static final List<String> DYE_DEPOT_COLOURS = List.of(
+            "maroon", "rose", "coral", "ginger", "tan", "beige", "amber", "olive",
+            "forest", "verdant", "teal", "mint", "aqua", "slate", "navy", "indigo");
+
     public static final Map<String, List<BlockType>> blocksToDatagen = new LinkedHashMap<>();
+
+    /** Block families that exist only while another mod is loaded, by the id of that mod. */
+    public static final Map<String, String> requiredMods = new LinkedHashMap<>();
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     static {
         blocksToDatagen.put("space_plating", List.of(BlockType.simple, BlockType.stairs, BlockType.slab, BlockType.wall));
         blocksToDatagen.put("riveted_space_plating", List.of(BlockType.simple, BlockType.stairs, BlockType.slab, BlockType.wall));
@@ -41,6 +59,11 @@ public class BlockDataGenerator {
         blocksToDatagen.put("chrome_space_plating", List.of(BlockType.simple, BlockType.stairs, BlockType.slab, BlockType.wall));
         blocksToDatagen.put("agate_space_plating", List.of(BlockType.simple, BlockType.stairs, BlockType.slab, BlockType.wall));
 
+        for (String colour : DYE_DEPOT_COLOURS) {
+            String name = colour + "_space_plating";
+            blocksToDatagen.put(name, List.of(BlockType.simple, BlockType.stairs, BlockType.slab, BlockType.wall));
+            requiredMods.put(name, DYE_DEPOT_MOD_ID);
+        }
     }
 
 
@@ -51,6 +74,7 @@ public class BlockDataGenerator {
         generateStairTag();
         generateSlabTag();
         generateSpacePlatingTag();
+        DyedPlatingGenerator.generate();
 
         BlockItemGenerator.generateWallTag();
         BlockItemGenerator.generateStairTag();
@@ -76,10 +100,10 @@ public class BlockDataGenerator {
     }
 
     private static void generateWallTag() {
-        List<String> walls = new ArrayList<>();
+        List<Object> walls = new ArrayList<>();
         blocksToDatagen.forEach((name, types) -> {
             if (types.contains(BlockType.wall)) {
-                walls.add("zps:" + name + "_wall");
+                walls.add(tagEntry(name, "zps:" + name + "_wall"));
             }
         });
         String path = FOLDER + "data/minecraft/tags/block/walls.json";
@@ -87,10 +111,10 @@ public class BlockDataGenerator {
     }
 
     private static void generateStairTag() {
-        List<String> stairs = new ArrayList<>();
+        List<Object> stairs = new ArrayList<>();
         blocksToDatagen.forEach((name, types) -> {
             if (types.contains(BlockType.stairs)) {
-                stairs.add("zps:" + name + "_stairs");
+                stairs.add(tagEntry(name, "zps:" + name + "_stairs"));
             }
         });
         String path = FOLDER + "data/minecraft/tags/block/stairs.json";
@@ -98,10 +122,10 @@ public class BlockDataGenerator {
     }
 
     private static void generateSlabTag() {
-        List<String> slabs = new ArrayList<>();
+        List<Object> slabs = new ArrayList<>();
         blocksToDatagen.forEach((name, types) -> {
             if (types.contains(BlockType.slab)) {
-                slabs.add("zps:" + name + "_slab");
+                slabs.add(tagEntry(name, "zps:" + name + "_slab"));
             }
         });
         String path = FOLDER + "data/minecraft/tags/block/slabs.json";
@@ -121,13 +145,49 @@ public class BlockDataGenerator {
     }
 
     private static void generateSpacePlatingTag() {
-        List<String> entries = new ArrayList<>();
+        List<Object> entries = new ArrayList<>();
         blocksToDatagen.forEach((name, types) -> {
             for (BlockType type : types) {
-                entries.add("zps:" + blockName(name, type));
+                entries.add(tagEntry(name, "zps:" + blockName(name, type)));
             }
         });
         String path = FOLDER + "data/zps/tags/block/space_plating.json";
         FileWriter.writeFile(path, new TagJsonModel(entries, false).toJsonString());
+    }
+
+    /**
+     * A tag entry for {@code id} of the {@code family} block family: a plain id, or an optional one when the family
+     * exists only with another mod, so the tag still loads without it.
+     */
+    static Object tagEntry(String family, String id) {
+        if (!requiredMods.containsKey(family)) {
+            return id;
+        }
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("id", id);
+        entry.put("required", false);
+        return entry;
+    }
+
+    /**
+     * Returns the recipe, loot table or advancement JSON for the {@code family} block family, loaded only while the
+     * mod that family needs is present. Unchanged for families that need no other mod.
+     */
+    static String conditional(String family, String json) {
+        String modId = requiredMods.get(family);
+        if (modId == null) {
+            return json;
+        }
+        JsonObject condition = new JsonObject();
+        condition.addProperty("type", "neoforge:mod_loaded");
+        condition.addProperty("modid", modId);
+        JsonArray conditions = new JsonArray();
+        conditions.add(condition);
+        JsonObject out = new JsonObject();
+        out.add("neoforge:conditions", conditions);
+        for (Map.Entry<String, JsonElement> entry : JsonParser.parseString(json).getAsJsonObject().entrySet()) {
+            out.add(entry.getKey(), entry.getValue());
+        }
+        return GSON.toJson(out) + "\n";
     }
 }

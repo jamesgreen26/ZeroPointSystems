@@ -30,6 +30,7 @@ public class SlabGenerator {
                 }
                 """.formatted(name);
         String path = BlockDataGenerator.FOLDER + "data/zps/recipe/" + name + "_slab.json";
+        json = BlockDataGenerator.conditional(name, json);
 
         FileWriter.writeFile(path, json);
     }
@@ -132,6 +133,7 @@ public class SlabGenerator {
               
               """.formatted(name);
         String path = BlockDataGenerator.FOLDER + "data/zps/loot_table/blocks/" + name + "_slab.json";
+        json = BlockDataGenerator.conditional(name, json);
 
         FileWriter.writeFile(path, json);
     }

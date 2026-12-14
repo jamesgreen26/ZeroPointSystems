@@ -4,11 +4,16 @@ import g_mungus.zps.ZPSMod;
 import g_mungus.zps.block.ModBlocks;
 import g_mungus.zps.block.cableNetwork.ControllerInteraction;
 import g_mungus.zps.block.cableNetwork.OctoControllerBlock;
+import g_mungus.zps.block.cableNetwork.core.Channels;
+import g_mungus.zps.blockentity.ControllerBindings;
 import g_mungus.zps.blockentity.OctoControllerBlockEntity;
+import g_mungus.zps.networking.ControllerInputC2SPacket;
+import io.netty.buffer.Unpooled;
 import g_mungus.zps.entity.ControllerSeatEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
@@ -17,7 +22,12 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/** Riding an Octo-Controller: the screen lights while someone is on it, and sneaking gets them off. */
+import java.util.Arrays;
+
+/**
+ * Riding an Octo-Controller: the screen lights while someone is on it, sneaking gets them off, and
+ * the rider's input sets each output's strength.
+ */
 @GameTestHolder(ZPSMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class ControllerGameTests {
@@ -154,5 +164,71 @@ public class ControllerGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /** Every strength 0-15 on every one of a Dodeca-Controller's twelve channels survives the trip to the server. */
+    @GameTest(template = TEMPLATE)
+    public static void theInputPacketCarriesEveryStrength(GameTestHelper helper) {
+        for (int offset = 0; offset < 16; offset++) {
+            int[] strengths = new int[12];
+            for (int i = 0; i < strengths.length; i++) {
+                strengths[i] = (i + offset) % 16;
+            }
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+            ControllerInputC2SPacket.encode(ControllerInputC2SPacket.of(strengths), buf);
+            int[] received = ControllerInputC2SPacket.decode(buf).strengths(strengths.length);
+            if (!Arrays.equals(strengths, received)) {
+                helper.fail("Sent " + Arrays.toString(strengths) + ", received " + Arrays.toString(received));
+                return;
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void inputStrengthsDriveTheOutputsUntilTheRiderLeaves(GameTestHelper helper) {
+        Player player = board(helper);
+        helper.runAfterDelay(2, () -> {
+            if (!(player.getVehicle() instanceof ControllerSeatEntity seat) || seat.blockEntity == null) {
+                helper.fail("The player should still be on the seat");
+                return;
+            }
+            int[] strengths = {15, 0, 7, 1, 0, 12, 0, 3};
+            seat.blockEntity.setSignals(ControllerInputC2SPacket.of(strengths).strengths(8));
+            for (int i = 0; i < strengths.length; i++) {
+                int actual = seat.blockEntity.getCurrentSuppliedSignal(Channels.OCT_A + i);
+                if (actual != strengths[i]) {
+                    helper.fail("Channel " + i + " should output " + strengths[i] + ", was " + actual);
+                    return;
+                }
+            }
+            player.stopRiding();
+            helper.runAfterDelay(2, () -> {
+                for (int i = 0; i < strengths.length; i++) {
+                    if (seat.blockEntity.getCurrentSuppliedSignal(Channels.OCT_A + i) != 0) {
+                        helper.fail("Channel " + i + " should go off once the rider leaves");
+                        return;
+                    }
+                }
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Keys keep their old codes, so saved bindings still read; a trigger has no negative direction. */
+    @GameTest(template = TEMPLATE)
+    public static void bindingsCoverKeysButtonsAndAxisDirections(GameTestHelper helper) {
+        int w = 87;
+        int leftStickUp = ControllerBindings.gamepadAxis(1, true);
+        int leftTrigger = ControllerBindings.gamepadAxis(ControllerBindings.FIRST_TRIGGER_AXIS, false);
+        int leftTriggerNegative = ControllerBindings.gamepadAxis(ControllerBindings.FIRST_TRIGGER_AXIS, true);
+        if (!ControllerBindings.isKey(w) || ControllerBindings.isGamepad(w)) helper.fail("W should be a key");
+        if (!ControllerBindings.isGamepadButton(ControllerBindings.gamepadButton(0))) helper.fail("A should be a button");
+        if (!ControllerBindings.isGamepadAxis(leftStickUp) || ControllerBindings.axis(leftStickUp) != 1
+                || !ControllerBindings.isNegative(leftStickUp)) helper.fail("Left stick up should be axis 1, negative");
+        if (!ControllerBindings.isValid(leftTrigger)) helper.fail("A pulled trigger should be bindable");
+        if (ControllerBindings.isValid(leftTriggerNegative)) helper.fail("A trigger has no negative direction");
+        if (ControllerBindings.isValid(ControllerBindings.LAST_KEY + 1)) helper.fail("Past the last key is not a binding");
+        helper.succeed();
     }
 }

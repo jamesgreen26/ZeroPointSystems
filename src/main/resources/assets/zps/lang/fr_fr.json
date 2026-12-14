@@ -298,7 +298,7 @@
     "zps.ponder.octo_controller.text_1": "Interagissez avec le contrôleur octogonal pour le contrôler.",
     "zps.ponder.octo_controller.text_2": "Par défaut, ZQSD et les flèches directionnelles contrôlent les 8 sorties de redstone.",
     "zps.ponder.octo_controller.text_3": "Interagissez à nouveau avec le contrôleur pour en descendre.",
-    "zps.ponder.octo_controller.text_4": "Interagissez en vous accroupissant, la main vide, pour choisir la touche de chaque sortie.",
+    "zps.ponder.octo_controller.text_4": "Interagissez en vous accroupissant, la main vide, pour choisir la touche ou l'entrée de manette de chaque sortie.",
 
     "zps.ponder.data_cable.header": "Câbles de données",
     "zps.ponder.data_cable.text_1": "Les Câbles de données envoient des informations sous forme de texte entre blocs compatibles.",

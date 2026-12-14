@@ -73,7 +73,7 @@ public abstract class ControllerSeatEntity extends Entity implements StandingVeh
 
     private void release() {
         if (blockEntity != null) {
-            blockEntity.setPressed(0);
+            blockEntity.clearSignals();
             blockEntity.setActive(false);
         }
     }

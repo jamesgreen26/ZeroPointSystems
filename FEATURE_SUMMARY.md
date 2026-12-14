@@ -54,6 +54,7 @@ panels, levers) are the endpoints that actually source or sink either a redstone
 
 #### Octo-Controller (`octo_controller`)
 - Rideable seat with 8 independent redstone outputs; right-click to mount, then WASD/arrow keys drive the eight channels.
+- Each channel can be rebound to a key, a gamepad button, or a gamepad stick/trigger direction; sticks and triggers give analog 1-15 strength (Dodeca-Controller too).
 - Sources signals onto an 8-channel network split into two 4-channel groups — one exits the back face, the other the bottom face (each via Dense Cables).
 - Lets a single seat command up to eight separate circuits at once.
 

@@ -1,7 +1,7 @@
 package g_mungus.zps.client.screens;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import g_mungus.zps.blockentity.ControllerBlockEntity;
+import g_mungus.zps.client.ControllerInputs;
 import g_mungus.zps.client.ControllerLayout;
 import g_mungus.zps.networking.ControllerKeysC2SPacket;
 import g_mungus.zps.networking.ZPSGamePackets;
@@ -14,15 +14,19 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWGamepadState;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
  * The keys of one controller, one button per channel, bound the way the controls menu binds: click a
- * channel, then press its key. Escape clears it. Every change is sent as it is made, so there is
- * nothing to confirm on the way out.
+ * channel, then press its key — or a gamepad button, or push a stick or trigger the way that should
+ * drive it. Escape clears it. Every change is sent as it is made, so there is nothing to confirm on
+ * the way out.
  *
  * <p>Channels are laid out one column per side the controller's cables leave from, as the rider
  * sees it — left, back and right for the Dodeca-Controller, down and back for the Octo-Controller —
@@ -43,6 +47,11 @@ public class ControllerKeysScreen extends Screen {
     private static final int ROW_HEIGHT = 24;
     private static final int CONTROL_HEIGHT = 20;
 
+    /** How far a gamepad input must go, from where it was when listening began, to be bound. */
+    private static final float BIND_AMOUNT = 0.5f;
+    /** How low a gamepad input must have been since listening began for pushing it to count. */
+    private static final float REST_AMOUNT = 0.25f;
+
     private final BlockPos blockPos;
     private final int[] keys;
     /** The name of each side, in channel order. */
@@ -53,6 +62,12 @@ public class ControllerKeysScreen extends Screen {
 
     /** The channel waiting for a key, or -1. */
     private int listening = -1;
+    /**
+     * The lowest each of {@link ControllerInputs#ALL_GAMEPAD_BINDINGS} has been since listening began,
+     * or null until it is first read. A stick already held, or a trigger still down from the click,
+     * is only bound once let go and pushed again.
+     */
+    private float @Nullable [] gamepadRest = null;
 
     private int titleY;
     private int firstRowY;
@@ -106,7 +121,7 @@ public class ControllerKeysScreen extends Screen {
         for (int i = 0; i < keys.length; i++) {
             int channel = i;
             int x = columnLeft(columnOf(i));
-            keyButtons.add(this.addRenderableWidget(Button.builder(Component.empty(), button -> listening = channel)
+            keyButtons.add(this.addRenderableWidget(Button.builder(Component.empty(), button -> listen(channel))
                     .bounds(x, rowY(i), BUTTON_WIDTH, CONTROL_HEIGHT)
                     .build()));
         }
@@ -127,12 +142,42 @@ public class ControllerKeysScreen extends Screen {
                 .build());
     }
 
+    private void listen(int channel) {
+        listening = channel;
+        gamepadRest = null;
+    }
+
+    private void bind(int binding) {
+        keys[listening] = binding;
+        listening = -1;
+        sendKeys();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (listening < 0) return;
+        GLFWGamepadState gamepad = ControllerInputs.pollGamepad();
+        if (gamepad == null) return;
+        int[] all = ControllerInputs.ALL_GAMEPAD_BINDINGS;
+        if (gamepadRest == null) {
+            gamepadRest = new float[all.length];
+            Arrays.fill(gamepadRest, Float.MAX_VALUE);
+        }
+        for (int i = 0; i < all.length; i++) {
+            float amount = ControllerInputs.amount(all[i], gamepad);
+            if (amount >= BIND_AMOUNT && gamepadRest[i] <= REST_AMOUNT) {
+                bind(all[i]);
+                return;
+            }
+            gamepadRest[i] = Math.min(gamepadRest[i], amount);
+        }
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (listening >= 0) {
-            keys[listening] = keyCode == GLFW.GLFW_KEY_ESCAPE ? ControllerBlockEntity.UNBOUND : keyCode;
-            listening = -1;
-            sendKeys();
+            bind(keyCode == GLFW.GLFW_KEY_ESCAPE ? ControllerBlockEntity.UNBOUND : keyCode);
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
@@ -140,7 +185,7 @@ public class ControllerKeysScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        // Only keys can be bound, so a click elsewhere while waiting for one just stops waiting.
+        // Mouse buttons cannot be bound, so a click elsewhere while waiting for a key just stops waiting.
         if (listening >= 0 && !keyButtons.get(listening).isMouseOver(mouseX, mouseY)) {
             listening = -1;
         }
@@ -160,10 +205,7 @@ public class ControllerKeysScreen extends Screen {
     }
 
     private Component keyName(int index) {
-        InputConstants.Key key = keys[index] == ControllerBlockEntity.UNBOUND
-                ? InputConstants.UNKNOWN
-                : InputConstants.Type.KEYSYM.getOrCreate(keys[index]);
-        MutableComponent name = key.getDisplayName().copy();
+        MutableComponent name = ControllerInputs.name(keys[index]).copy();
         if (index == listening) {
             return Component.literal("> ").append(name.withStyle(ChatFormatting.WHITE, ChatFormatting.UNDERLINE))
                     .append(" <").withStyle(ChatFormatting.YELLOW);

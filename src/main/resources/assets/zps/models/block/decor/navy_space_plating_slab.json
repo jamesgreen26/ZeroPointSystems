@@ -1,0 +1,29 @@
+{
+  "loader": "zps:model",
+  "type": "connecting",
+  "match_surface": true,
+  "connections": [
+    {
+      "type": "match_block",
+      "block": "zps:navy_space_plating"
+    },
+    {
+      "type": "match_block",
+      "block": "zps:navy_space_plating_stairs"
+    },
+    {
+      "type": "match_block",
+      "block": "zps:navy_space_plating_slab"
+    },
+    {
+      "type": "match_block",
+      "block": "zps:navy_space_plating_wall"
+    }
+  ],
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "zps:block/decor/navy_space_plating",
+    "top": "zps:block/decor/navy_space_plating",
+    "side": "zps:block/decor/navy_space_plating"
+  }
+}

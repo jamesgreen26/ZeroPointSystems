@@ -18,7 +18,23 @@
     "zps:gray_space_plating",
     "zps:light_gray_space_plating",
     "zps:chrome_space_plating",
-    "zps:agate_space_plating"
+    "zps:agate_space_plating",
+    { "id": "zps:maroon_space_plating", "required": false },
+    { "id": "zps:rose_space_plating", "required": false },
+    { "id": "zps:coral_space_plating", "required": false },
+    { "id": "zps:ginger_space_plating", "required": false },
+    { "id": "zps:tan_space_plating", "required": false },
+    { "id": "zps:beige_space_plating", "required": false },
+    { "id": "zps:amber_space_plating", "required": false },
+    { "id": "zps:olive_space_plating", "required": false },
+    { "id": "zps:forest_space_plating", "required": false },
+    { "id": "zps:verdant_space_plating", "required": false },
+    { "id": "zps:teal_space_plating", "required": false },
+    { "id": "zps:mint_space_plating", "required": false },
+    { "id": "zps:aqua_space_plating", "required": false },
+    { "id": "zps:slate_space_plating", "required": false },
+    { "id": "zps:navy_space_plating", "required": false },
+    { "id": "zps:indigo_space_plating", "required": false }
   ],
   "replace": false
 }

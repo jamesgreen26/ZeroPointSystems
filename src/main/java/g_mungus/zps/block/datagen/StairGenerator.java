@@ -31,7 +31,7 @@ public class StairGenerator {
                   "show_notification": true
                 }
                 """.formatted(name);
-        String path = BlockDataGenerator.FOLDER + "data/zps/recipes/" + name + "_stairs.json";
+        String path = BlockDataGenerator.dataFolder(name) + "data/zps/recipes/" + name + "_stairs.json";
 
         FileWriter.writeFile(path, json);
     }
@@ -333,7 +333,7 @@ public class StairGenerator {
                           ]
                         }
               """.formatted(name);
-        String path = BlockDataGenerator.FOLDER + "data/zps/loot_tables/blocks/" + name + "_stairs.json";
+        String path = BlockDataGenerator.dataFolder(name) + "data/zps/loot_tables/blocks/" + name + "_stairs.json";
 
         FileWriter.writeFile(path, json);
     }

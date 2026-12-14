@@ -13,7 +13,21 @@ public class BlockDataGenerator {
     public static final String FOLDER = "src/main/resources/";
     private static final Logger log = LoggerFactory.getLogger(BlockDataGenerator.class);
 
+    public static final String DYE_DEPOT_MOD_ID = "dye_depot";
+
+    /** Where the data packs for other mods' block families sit, each in a folder named for that mod's id. */
+    public static final String OPTIONAL_PACKS = "resourcepacks/";
+
+    /** The dyes Dye Depot adds; each gets a space plating colour while Dye Depot is loaded. */
+    public static final List<String> DYE_DEPOT_COLOURS = List.of(
+            "maroon", "rose", "coral", "ginger", "tan", "beige", "amber", "olive",
+            "forest", "verdant", "teal", "mint", "aqua", "slate", "navy", "indigo");
+
     public static final Map<String, List<BlockType>> blocksToDatagen = new LinkedHashMap<>();
+
+    /** Block families that exist only while another mod is loaded, by the id of that mod. */
+    public static final Map<String, String> requiredMods = new LinkedHashMap<>();
+
     static {
         blocksToDatagen.put("space_plating", List.of(BlockType.simple, BlockType.stairs, BlockType.slab, BlockType.wall));
         blocksToDatagen.put("riveted_space_plating", List.of(BlockType.simple, BlockType.stairs, BlockType.slab, BlockType.wall));
@@ -41,6 +55,11 @@ public class BlockDataGenerator {
         blocksToDatagen.put("chrome_space_plating", List.of(BlockType.simple, BlockType.stairs, BlockType.slab, BlockType.wall));
         blocksToDatagen.put("agate_space_plating", List.of(BlockType.simple, BlockType.stairs, BlockType.slab, BlockType.wall));
 
+        for (String colour : DYE_DEPOT_COLOURS) {
+            String name = colour + "_space_plating";
+            blocksToDatagen.put(name, List.of(BlockType.simple, BlockType.stairs, BlockType.slab, BlockType.wall));
+            requiredMods.put(name, DYE_DEPOT_MOD_ID);
+        }
     }
 
 
@@ -51,6 +70,7 @@ public class BlockDataGenerator {
         generateStairTag();
         generateSlabTag();
         generateSpacePlatingTag();
+        DyedPlatingGenerator.generate();
 
         BlockItemGenerator.generateWallTag();
         BlockItemGenerator.generateStairTag();
@@ -76,10 +96,10 @@ public class BlockDataGenerator {
     }
 
     private static void generateWallTag() {
-        List<String> walls = new ArrayList<>();
+        List<Object> walls = new ArrayList<>();
         blocksToDatagen.forEach((name, types) -> {
             if (types.contains(BlockType.wall)) {
-                walls.add("zps:" + name + "_wall");
+                walls.add(tagEntry(name, "zps:" + name + "_wall"));
             }
         });
         String path = FOLDER + "data/minecraft/tags/blocks/walls.json";
@@ -87,10 +107,10 @@ public class BlockDataGenerator {
     }
 
     private static void generateStairTag() {
-        List<String> stairs = new ArrayList<>();
+        List<Object> stairs = new ArrayList<>();
         blocksToDatagen.forEach((name, types) -> {
             if (types.contains(BlockType.stairs)) {
-                stairs.add("zps:" + name + "_stairs");
+                stairs.add(tagEntry(name, "zps:" + name + "_stairs"));
             }
         });
         String path = FOLDER + "data/minecraft/tags/blocks/stairs.json";
@@ -98,10 +118,10 @@ public class BlockDataGenerator {
     }
 
     private static void generateSlabTag() {
-        List<String> slabs = new ArrayList<>();
+        List<Object> slabs = new ArrayList<>();
         blocksToDatagen.forEach((name, types) -> {
             if (types.contains(BlockType.slab)) {
-                slabs.add("zps:" + name + "_slab");
+                slabs.add(tagEntry(name, "zps:" + name + "_slab"));
             }
         });
         String path = FOLDER + "data/minecraft/tags/blocks/slabs.json";
@@ -121,13 +141,37 @@ public class BlockDataGenerator {
     }
 
     private static void generateSpacePlatingTag() {
-        List<String> entries = new ArrayList<>();
+        List<Object> entries = new ArrayList<>();
         blocksToDatagen.forEach((name, types) -> {
             for (BlockType type : types) {
-                entries.add("zps:" + blockName(name, type));
+                entries.add(tagEntry(name, "zps:" + blockName(name, type)));
             }
         });
         String path = FOLDER + "data/zps/tags/blocks/space_plating.json";
         FileWriter.writeFile(path, new TagJsonModel(entries, false).toJsonString());
+    }
+
+    /**
+     * A tag entry for {@code id} of the {@code family} block family: a plain id, or an optional one when the family
+     * exists only with another mod, so the tag still loads without it.
+     */
+    static Object tagEntry(String family, String id) {
+        if (!requiredMods.containsKey(family)) {
+            return id;
+        }
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("id", id);
+        entry.put("required", false);
+        return entry;
+    }
+
+    /**
+     * The resources folder the recipes, loot tables and advancements of the {@code family} block family go under. A
+     * family that exists only while another mod is loaded goes in that mod's built-in data pack, added only with it
+     * (see {@code ZPSMod}): Forge 1.20.1 cannot condition loot tables, so they cannot sit in the mod's own data.
+     */
+    static String dataFolder(String family) {
+        String modId = requiredMods.get(family);
+        return modId == null ? FOLDER : FOLDER + OPTIONAL_PACKS + modId + "/";
     }
 }

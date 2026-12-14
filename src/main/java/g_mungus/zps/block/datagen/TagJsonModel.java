@@ -5,7 +5,7 @@ import com.google.gson.GsonBuilder;
 
 import java.util.List;
 
-public record TagJsonModel(List<String> values, boolean replace) {
+public record TagJsonModel(List<Object> values, boolean replace) {
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
             .create();

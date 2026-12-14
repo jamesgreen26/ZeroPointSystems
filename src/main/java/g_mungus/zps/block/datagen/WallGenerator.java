@@ -13,7 +13,7 @@ public class WallGenerator {
         String json = """
                 {
                   "type": "minecraft:crafting_shaped",
-                  "category": "misc",
+                  "category": "building",
                   "key": {
                     "#": {
                       "item": "zps:%1$s"
@@ -30,7 +30,7 @@ public class WallGenerator {
                   "show_notification": true
                 }
                 """.formatted(name);
-        String path = BlockDataGenerator.FOLDER + "data/zps/recipes/" + name + "_wall.json";
+        String path = BlockDataGenerator.dataFolder(name) + "data/zps/recipes/" + name + "_wall.json";
 
         FileWriter.writeFile(path, json);
     }
@@ -222,7 +222,7 @@ public class WallGenerator {
                           ]
                         }
               """.formatted(name);
-        String path = BlockDataGenerator.FOLDER + "data/zps/loot_tables/blocks/" + name + "_wall.json";
+        String path = BlockDataGenerator.dataFolder(name) + "data/zps/loot_tables/blocks/" + name + "_wall.json";
 
         FileWriter.writeFile(path, json);
     }

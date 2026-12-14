@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import g_mungus.zps.ZPSMod;
+import g_mungus.zps.block.datagen.BlockDataGenerator;
 import g_mungus.zps.commands.api.RegisterScriptCommandsEvent;
 import g_mungus.zps.commands.api.RegisterScriptTypesEvent;
 import g_mungus.zps.commands.api.TargetApplicability;
@@ -70,6 +71,8 @@ public class Compat {
     public static boolean isComputerCraftLoaded() { return ModList.get().isLoaded("computercraft"); }
 
     public static boolean isClockworkLoaded() { return ModList.get().isLoaded("vs_clockwork"); }
+
+    public static boolean isDyeDepotLoaded() { return ModList.get().isLoaded(BlockDataGenerator.DYE_DEPOT_MOD_ID); }
 
     public static BlockPos toWorldPos(ServerLevel level, BlockPos pos) {
         if (isVSLoaded()) {

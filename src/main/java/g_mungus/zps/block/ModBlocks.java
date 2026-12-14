@@ -1,5 +1,6 @@
 package g_mungus.zps.block;
 
+import g_mungus.zps.compat.Compat;
 import g_mungus.zps.ZPSMod;
 import g_mungus.zps.block.GyroscopeBlock;
 import g_mungus.zps.block.gas.CreativeGasGeneratorBlock;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.fml.ModList;
 
 @SuppressWarnings("unused")
 public class ModBlocks {
@@ -750,8 +752,29 @@ public class ModBlocks {
     );
 
 
+/// DYE DEPOT SPACE PLATING: a colour for each dye Dye Depot adds, only while it is loaded
+
+    static {
+        if (Compat.isDyeDepotLoaded()) {
+            for (String colour : BlockDataGenerator.DYE_DEPOT_COLOURS) {
+                BLOCKS.register(colour + "_space_plating",
+                        () -> new Block(BlockBehaviour.Properties.of()
+                                .strength(3.0f)
+                                .requiresCorrectToolForDrops()
+                                .sound(SoundType.METAL)
+                        )
+                );
+            }
+        }
+    }
+
+
     static {
         for (var entry : BlockDataGenerator.blocksToDatagen.entrySet()) {
+            String requiredMod = BlockDataGenerator.requiredMods.get(entry.getKey());
+            if (requiredMod != null && !ModList.get().isLoaded(requiredMod)) {
+                continue;
+            }
             for (var type : entry.getValue()) {
                 switch (type) {
                     case simple -> {

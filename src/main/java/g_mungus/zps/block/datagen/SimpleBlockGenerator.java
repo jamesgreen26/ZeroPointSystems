@@ -65,7 +65,7 @@ public class SimpleBlockGenerator {
                           ]
                         }
               """.formatted(name);
-        String path = BlockDataGenerator.FOLDER + "data/zps/loot_tables/blocks/" + name + ".json";
+        String path = BlockDataGenerator.dataFolder(name) + "data/zps/loot_tables/blocks/" + name + ".json";
 
         FileWriter.writeFile(path, json);
     }

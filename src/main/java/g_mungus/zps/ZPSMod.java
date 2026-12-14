@@ -15,6 +15,7 @@ import g_mungus.zps.client.ClientSetup;
 import g_mungus.zps.client.ponder.ZPSPonderPlugin;
 import g_mungus.zps.client.renderer.ZPSPartialModels;
 import g_mungus.zps.compat.Compat;
+import g_mungus.zps.compat.OptionalDataPacks;
 import g_mungus.zps.config.ZPSConfig;
 import g_mungus.zps.entity.ModEntities;
 import g_mungus.zps.gametest.AssemblerGameTests;
@@ -111,6 +112,7 @@ public final class ZPSMod {
 
         modEventBus.addListener(SkyBiomeSettings::register);
         modEventBus.addListener(AtmosphericComposition::register);
+        modEventBus.addListener(OptionalDataPacks::addPackFinders);
 
         DistExecutor.safeRunWhenOn(Dist.CLIENT, () -> ZPSPonderPlugin::registerPlugin);
         DistExecutor.safeRunWhenOn(Dist.CLIENT, () -> ZPSPartialModels::init);

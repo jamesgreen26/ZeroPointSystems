@@ -3,6 +3,12 @@
 Release notes for Zero Point Systems, newest first. The same notes go out for every Minecraft version.
 `./gradlew publishMods` uploads the section whose heading matches the version being published.
 
+## 2.7.2
+
+- Added Gamepad support for the Octo- and Dodeca-Controller
+- Added translations for Simplified Chinese, including the in-game script manual (credit: ChuijkYahus)
+- Fixed incompatibility with Citadel lib
+
 ## 2.7.1
 
 - Optimized thruster rendering

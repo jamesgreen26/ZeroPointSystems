@@ -11,9 +11,7 @@ import g_mungus.zps.commands.api.ZPSNodes;
 import g_mungus.zps.commands.api.ZPSScriptContext;
 import g_mungus.zps.commands.api.ZPSScriptTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.server.command.EnumArgument;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -105,11 +103,12 @@ public final class ShipScripts {
                 (ship, context) -> ship.toGridDirection(ship.angularVelocity())));
         safe.accept(ZPSNodes.mapper("com", SHIP, ZPSScriptTypes.VEC_POS, (ship, context) -> ship.centreOfMass()));
         safe.accept(ZPSNodes.mapper("mass", SHIP, BuiltInTypes.DOUBLE, (ship, context) -> ship.mass()));
-        // A face of the ship, as a direction in the world
-        safe.accept(ZPSNodes.rawArgumentMapper("dir", SHIP, ZPSScriptTypes.VEC_DIR, "direction",
-                EnumArgument.enumArgument(Direction.class), Direction.class,
-                (ship, direction, context) ->
-                        ship.toWorldDirection(Vec3.atLowerCornerOf(direction.getNormal())).normalize()));
+        // Any vector turned between the world's axes and the ship's own, its length kept: what thrust_vec takes
+        // from a world direction, and back
+        safe.accept(ZPSNodes.argumentMapper("dir_to_local", SHIP, ZPSScriptTypes.VEC_DIR, "direction",
+                ZPSScriptTypes.VEC_DIR, (ship, direction, context) -> ship.toGridDirection(direction)));
+        safe.accept(ZPSNodes.argumentMapper("dir_to_world", SHIP, ZPSScriptTypes.VEC_DIR, "direction",
+                ZPSScriptTypes.VEC_DIR, (ship, direction, context) -> ship.toWorldDirection(direction)));
     }
 
     /** The grid of a physics step. What only the server tick knows is never read here, see above. */

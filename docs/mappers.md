@@ -107,7 +107,7 @@ A size vector (width, height, depth). Produced by: `ship bounding_box`, `subleve
 
 ## Vec Dir
 
-A direction vector. Produced by: `vec_pos direction_to`, `ship world_vel`, `ship local_vel`, `ship dir`, `sublevel world_vel`, `sublevel local_vel`, `sublevel dir`, `vec_dir normalize`, `vec_dir cross`, `vec_dir scale`
+A direction vector. Produced by: `vec_pos direction_to`, `ship world_vel`, `ship local_vel`, `ship dir_to_local`, `ship dir_to_world`, `sublevel world_vel`, `sublevel local_vel`, `vec_dir normalize`, `vec_dir cross`, `vec_dir scale`
 
 | Mapper | Output | Description |
 |--------|--------|-------------|

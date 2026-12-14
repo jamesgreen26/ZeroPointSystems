@@ -24,7 +24,8 @@ Produced by: `sublevel`
 | `world_vel` | Vec Dir | The target block's global velocity, accounting for sublevel motion. Returns zero if not inside a sublevel. |
 | `local_vel` | Vec Dir | The target block's velocity rotated into the sublevel's local frame. Returns zero if not inside a sublevel. |
 | `bounding_box` | Vec Box | The sublevel bounding box dimensions in local space, in blocks. Does not change as the sublevel rotates. Returns zero if not inside a sublevel. |
-| `dir <direction>` | Vec Dir | A cardinal direction (`north`, `south`, `east`, `west`, `up`, `down`) rotated to match the sublevel's current orientation. Returns the unrotated direction if not inside a sublevel. |
+| `dir_to_local <direction>` | Vec Dir | Transforms the given direction from world space to ship space. |
+| `dir_to_world <direction>` | Vec Dir | Transforms the given direction from ship space to world space. |
 
 ---
 

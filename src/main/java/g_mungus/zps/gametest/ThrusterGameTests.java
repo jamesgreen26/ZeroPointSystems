@@ -30,6 +30,9 @@ import org.valkyrienskies.kelvin.api.DuctNodePos;
 import org.valkyrienskies.kelvin.api.GasType;
 import org.valkyrienskies.kelvin.impl.registry.GasTypeRegistry;
 
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -478,6 +481,41 @@ public class ThrusterGameTests {
         return physics.forces.isEmpty() ? Vec3.ZERO : physics.forces.getFirst()[1];
     }
 
+    /** {@code dir_to_local} turns a world vector into the ship's axes, keeping its length, and {@code dir_to_world} back. */
+    @GameTest(template = TEMPLATE)
+    public static void dirToLocalAndDirToWorld_turnBetweenTheAxes(GameTestHelper helper) {
+        if (!Compat.isSableLoaded() && !Compat.isVSLoaded()) {
+            helper.succeed();
+            return;
+        }
+        // Nozzle south, so it pushes north; the ship turned 30 degrees about up.
+        ThrusterBlockEntity thruster = placeThruster(helper, THRUSTER, Direction.SOUTH, 0);
+        feed(helper, THRUSTER, ModGases.STELLANE, MOLES);
+        Quaterniond turned = new Quaterniond().rotateY(Math.toRadians(30));
+        helper.runAfterDelay(BURN_TICKS, () -> {
+            double full = ThrusterBlockEntity.maxThrust();
+            // Half a push to the world's north, which in the ship's axes is 30 degrees round from its own north.
+            program(helper, thruster, "thrust_vec value_of(ship dir_to_local 0 0 -0.5)");
+            Vec3 local = stepTurned(helper, thruster, turned);
+            Vector3d expected = turned.conjugate(new Quaterniond()).transform(new Vector3d(0, 0, -0.5 * full));
+            helper.assertTrue(local.distanceTo(new Vec3(expected.x, expected.y, expected.z)) < 1e-6,
+                    "dir_to_local should turn world north into the ship's axes at its length, pushes " + local);
+            program(helper, thruster, "thrust_vec value_of(ship dir_to_local value_of(ship dir_to_world 0 0 -1))");
+            Vec3 back = stepTurned(helper, thruster, turned);
+            helper.assertTrue(back.distanceTo(new Vec3(0, 0, -full)) < 1e-6,
+                    "dir_to_world then dir_to_local should give the vector back, pushes " + back);
+            helper.succeed();
+        });
+    }
+
+    /** As {@link #step}, unmoving, the grid turned by {@code rotation}. */
+    private static Vec3 stepTurned(GameTestHelper helper, ThrusterBlockEntity thruster, Quaterniond rotation) {
+        RecordingPhysics physics = new RecordingPhysics(Vec3.atCenterOf(helper.absolutePos(THRUSTER)), Vec3.ZERO, 1,
+                rotation);
+        thruster.onGridPhysicsTick(physics);
+        return physics.forces.isEmpty() ? Vec3.ZERO : physics.forces.getFirst()[1];
+    }
+
     /** {@code thrust} in a program stands in for the signal: half pushes half, and the next tick burns half. */
     @GameTest(template = TEMPLATE)
     public static void programThrottle_pushesItsShareAndBurnsForIt(GameTestHelper helper) {
@@ -648,15 +686,22 @@ public class ThrusterGameTests {
         helper.succeed();
     }
 
-    /** Records what is applied; the grid is not turned, so its axes are the world's. */
+    /** Records what is applied; unless given a turn, the grid's axes are the world's. */
     private static final class RecordingPhysics implements GridPhysics {
         private final Vec3 centreOfMass;
         private final Vec3 velocity;
         private final double mass;
+        /** Turns the grid's axes into the world's. */
+        private final Quaterniond rotation;
         final List<Vec3[]> forces = new ArrayList<>();
         final List<Vec3> torques = new ArrayList<>();
 
         RecordingPhysics(Vec3 centreOfMass, Vec3 velocity, double mass) {
+            this(centreOfMass, velocity, mass, new Quaterniond());
+        }
+
+        RecordingPhysics(Vec3 centreOfMass, Vec3 velocity, double mass, Quaterniond rotation) {
+            this.rotation = rotation;
             this.centreOfMass = centreOfMass;
             this.velocity = velocity;
             this.mass = mass;
@@ -699,12 +744,17 @@ public class ThrusterGameTests {
 
         @Override
         public Vec3 toWorldDirection(Vec3 direction) {
-            return direction;
+            return turn(rotation, direction);
         }
 
         @Override
         public Vec3 toGridDirection(Vec3 direction) {
-            return direction;
+            return turn(rotation.conjugate(new Quaterniond()), direction);
+        }
+
+        private static Vec3 turn(Quaterniond rotation, Vec3 direction) {
+            Vector3d turned = rotation.transform(new Vector3d(direction.x, direction.y, direction.z));
+            return new Vec3(turned.x, turned.y, turned.z);
         }
     }
 }

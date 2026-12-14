@@ -2,6 +2,8 @@ plugins {
     id 'maven-publish'
     id 'net.neoforged.moddev.legacyforge' version '2.0.137'
     id 'com.gradleup.shadow' version '8.3.6' apply false
+    // 1.x: 2.x needs Gradle 9.
+    id 'me.modmuss50.mod-publish-plugin' version '1.1.0'
 }
 
 configurations {
@@ -342,3 +344,74 @@ java {
 tasks.withType(JavaCompile).configureEach {
     it.options.release = 17
 }
+
+// --- Publishing to CurseForge and Modrinth ---------------------------------------------------
+// ./gradlew publishMods         uploads the release jar to both, with this version's CHANGELOG.md section.
+// ./gradlew publishMods -PdryRun  does everything but upload (output under build/publishMods).
+// Tokens: CURSEFORGE_TOKEN and MODRINTH_TOKEN in ~/.gradle/gradle.properties, or the environment.
+
+/** mod_version without its Minecraft prefix: CHANGELOG.md is shared by every Minecraft version. */
+def releaseVersion = project.mod_version.substring(project.minecraft_version.length() + 1)
+
+def changelogSection = providers.fileContents(layout.projectDirectory.file('CHANGELOG.md')).asText.map { String text ->
+    def lines = text.readLines()
+    int start = lines.findIndexOf { it.trim() == "## ${releaseVersion}" }
+    if (start < 0) {
+        throw new GradleException("CHANGELOG.md has no '## ${releaseVersion}' section to publish")
+    }
+    int end = lines.findIndexOf(start + 1) { it ==~ /^## \d.*/ }
+    def section = lines.subList(start + 1, end < 0 ? lines.size() : end).join('\n').trim()
+    if (section.isEmpty()) {
+        throw new GradleException("CHANGELOG.md's '## ${releaseVersion}' section is empty")
+    }
+    section
+}
+
+def publishToken = { String name -> providers.gradleProperty(name).orElse(providers.environmentVariable(name)) }
+def publishDryRun = providers.gradleProperty('dryRun').isPresent()
+
+publishMods {
+    // The reobfuscated jar in build/libs; jar's own output (build/devlibs) is dev-mapped.
+    file = tasks.named('reobfJar').flatMap { it.archiveFile }
+    changelog = changelogSection
+    type = STABLE
+    displayName = "Zero Point Systems ${project.mod_version}"
+    version = project.mod_version
+    modLoaders.add('forge')
+    dryRun = publishDryRun
+
+    curseforge {
+        accessToken = publishToken('CURSEFORGE_TOKEN')
+        projectId = '1283072'
+        minecraftVersions.add(project.minecraft_version)
+        javaVersions.add(JavaVersion.VERSION_17)
+        clientRequired = true
+        serverRequired = true
+        changelogType = 'markdown'
+        requires('kotlin-for-forge', 'kelvin-vs')
+        optional('create', 'valkyrien-skies', 'vs-genesis')
+    }
+
+    modrinth {
+        accessToken = publishToken('MODRINTH_TOKEN')
+        projectId = 'zps'
+        minecraftVersions.add(project.minecraft_version)
+        requires('kotlin-for-forge', 'kelvin-vs')
+        optional('create', 'valkyrien-skies', 'vs-genesis')
+    }
+}
+
+/** Refuses to publish a version Modrinth already has, so a forgotten mod_version bump uploads nothing. */
+def checkVersionUnpublished = tasks.register('checkVersionUnpublished') {
+    def versionNumber = project.mod_version
+    onlyIf { !publishDryRun }
+    doLast {
+        def connection = new URL('https://api.modrinth.com/v2/project/zps/version').openConnection()
+        connection.setRequestProperty('User-Agent', 'ZeroPointSystems-build')
+        def published = new groovy.json.JsonSlurper().parse(connection.inputStream)
+        if (published.any { it.version_number == versionNumber }) {
+            throw new GradleException("${versionNumber} is already on Modrinth: bump mod_version in gradle.properties first")
+        }
+    }
+}
+tasks.named('publishMods') { dependsOn checkVersionUnpublished }

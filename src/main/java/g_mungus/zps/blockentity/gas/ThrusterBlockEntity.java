@@ -47,6 +47,10 @@ import java.util.Map;
  * runs that step on a thread of its own; each step pushes with its throttle's share of it, so a program can
  * change the push between ticks. The next tick burns the gas for the throttle the steps used on average. In the
  * world, where nothing steps it, the tick burns for the throttle as it stands.
+ * <p>
+ * A program's {@code thrust_vec} gimbals the nozzle: it pushes the way it is asked to, in the grid's own axes, as
+ * far as {@link #GIMBAL_DEGREES} off the nozzle's axis allows ({@link #aim}). Clients are sent the direction the
+ * steps pushed in on average each tick, and turn the nozzle and plume towards it smoothly.
  */
 public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickProgrammable, ThrusterExhaustEmitter {
 
@@ -88,6 +92,20 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
      */
     public static final double MAX_DAMPING_RATE = 10;
 
+    /** How far {@code thrust_vec} may turn the push off the nozzle's axis, in degrees: a 90 degree cone. */
+    public static final double GIMBAL_DEGREES = 45;
+    /** How far into the block the nozzle pivots from its centre, along the axis, in blocks: the body's front face. */
+    public static final double GIMBAL_PIVOT = 0.375;
+    /**
+     * Where the exhaust leaves, from the block's centre along the nozzle, in blocks: just past the nozzle's mouth
+     * (the model's bell ends at 0.747), so the plume starts clear of the block.
+     */
+    private static final double EXHAUST_OFFSET = 0.75;
+    /** The share of the way to the synced gimbal the nozzle turns each client tick. */
+    private static final double GIMBAL_SMOOTHING = 0.2;
+    /** Steps of a unit the gimbal's two sideways parts are sent to clients in. */
+    private static final int GIMBAL_STEPS = 64;
+
     /** Below this many kilograms a share is not worth taking. */
     private static final double MIN_TRANSFER = 1e-9;
     /** Steps the burn and its blue and cold shares are sent to clients in. */
@@ -98,6 +116,8 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
     private static final String BURN_KEY = "Burn";
     private static final String BLUE_KEY = "Blue";
     private static final String COLD_KEY = "Cold";
+    private static final String GIMBAL_U_KEY = "GimbalU";
+    private static final String GIMBAL_V_KEY = "GimbalV";
 
     /** Ticks a grid's steps may skip, Valkyrien Skies' being out of step with ticks, before it counts as gone. */
     private static final int MISSED_STEP_TICKS = 2;
@@ -110,11 +130,14 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
     private volatile double redstoneThrottle;
     /** What a phys tick program's {@code thrust} set this step, which stands in for the signal; NaN for none. */
     private volatile double programThrottle = Double.NaN;
+    /** The push direction a phys tick program's {@code thrust_vec} set this step, a unit vector; null for the axis. */
+    private volatile @Nullable Vec3 programDirection;
 
     private final PhysTickProgram program = new PhysTickProgram(this::onPhysTickProgramStopped);
     private final ThrottleSamples samples = new ThrottleSamples();
-    /** The steps' average throttle the last tick that had any, and how many ticks ago that was. */
+    /** The steps' average throttle and push direction the last tick that had any, and how many ticks ago that was. */
     private double sampledThrottle;
+    private @Nullable Vec3 sampledDirection;
     private int ticksSinceSampled = Integer.MAX_VALUE;
 
     /**
@@ -124,6 +147,16 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
     private int burnSteps;
     private int blueSteps;
     private int coldSteps;
+    /**
+     * The push direction the steps used last tick, as its parts along the two axes across the nozzle's
+     * ({@link #gimbalAxes}), in {@link #GIMBAL_STEPS}.
+     */
+    private int gimbalU;
+    private int gimbalV;
+
+    /** Client: the exhaust direction the nozzle shows, turning smoothly towards the synced one, and last tick's. */
+    private @Nullable Vec3 shownExhaust;
+    private @Nullable Vec3 lastShownExhaust;
 
     public ThrusterBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.THRUSTER.get(), pos, state);
@@ -134,32 +167,54 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
             return;
         }
         if (level.isClientSide()) {
+            tickGimbal();
             tickExhaust();
             return;
         }
 
         redstoneThrottle = getBlockState().getValue(ThrusterBlock.POWER) / 15.0;
-        burnFuel(settledThrottle());
+        Settled settled = settle();
+        burnFuel(settled.throttle(), settled.direction());
         tickPhysTickProgram();
         syncNodeState();
     }
 
     /**
-     * The throttle to burn for this tick: on a grid, what its physics steps used on average since the last tick;
-     * in the world, what it stands at. A tick that a grid's steps skipped burns as the last one that had some.
+     * The throttle to burn for this tick and the direction it pushed in: on a grid, what its physics steps used on
+     * average since the last tick; in the world, what it stands at. A tick that a grid's steps skipped burns as the
+     * last one that had some.
      */
-    private double settledThrottle() {
+    private Settled settle() {
         ThrottleSamples.Average average = samples.take();
         if (average.steps() > 0) {
             sampledThrottle = average.throttle();
+            sampledDirection = average.direction();
             ticksSinceSampled = 0;
-            return sampledThrottle;
+            return new Settled(sampledThrottle, directionOr(sampledDirection));
         }
         if (ticksSinceSampled < MISSED_STEP_TICKS) {
             ticksSinceSampled++;
-            return sampledThrottle;
+            return new Settled(sampledThrottle, directionOr(sampledDirection));
         }
-        return throttle();
+        return new Settled(throttle(), pushDirection());
+    }
+
+    private record Settled(double throttle, Vec3 direction) {
+    }
+
+    private Vec3 directionOr(@Nullable Vec3 direction) {
+        return direction != null ? direction : axis();
+    }
+
+    /** The way the thrust pushes with the nozzle straight, a unit vector in the grid's own axes: away from the nozzle. */
+    public Vec3 axis() {
+        return Vec3.atLowerCornerOf(getBlockState().getValue(ThrusterBlock.FACING).getNormal()).scale(-1);
+    }
+
+    /** The way the thrust pushes this step: where a running program's {@code thrust_vec} aimed it, or the axis. */
+    public Vec3 pushDirection() {
+        Vec3 set = programDirection;
+        return program.isRunning() && set != null ? set : axis();
     }
 
     /** The throttle, 0 to 1: what a running phys tick program's {@code thrust} set this step, or else the signal's. */
@@ -173,6 +228,48 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
         programThrottle = Math.clamp(throttle, 0, 1);
     }
 
+    /**
+     * {@code thrust_vec} in a phys tick program: the push for this step as a vector in the grid's own axes, its
+     * length the throttle, in place of the signal; see {@link #aim}.
+     */
+    public void setProgramThrust(Vec3 push) {
+        Aim aim = aim(axis(), push);
+        programDirection = aim.direction();
+        programThrottle = aim.throttle();
+    }
+
+    /** Where a thruster pushes and how hard, a unit direction and a throttle from 0 to 1. */
+    public record Aim(Vec3 direction, double throttle) {
+    }
+
+    /**
+     * Aims a push of {@code request} for a nozzle pushing along {@code axis}: its direction and its length as the
+     * throttle, up to 1. Pointing more than {@link #GIMBAL_DEGREES} off the axis, the push goes along the edge of
+     * that cone nearest to it, with only the part of {@code request} along the edge as the throttle, so one that
+     * points backwards gives none.
+     *
+     * @param axis    the way the push points with the nozzle straight, a unit vector
+     * @param request the push asked for, in the same axes
+     */
+    public static Aim aim(Vec3 axis, Vec3 request) {
+        double length = request.length();
+        if (length < 1e-9) {
+            return new Aim(axis, 0);
+        }
+        Vec3 wanted = request.scale(1 / length);
+        double along = wanted.dot(axis);
+        double gimbal = Math.toRadians(GIMBAL_DEGREES);
+        if (along >= Math.cos(gimbal)) {
+            return new Aim(wanted, Math.min(length, 1));
+        }
+        Vec3 across = wanted.subtract(axis.scale(along));
+        if (across.lengthSqr() < 1e-12) {
+            return new Aim(axis, 0);
+        }
+        Vec3 edge = axis.scale(Math.cos(gimbal)).add(across.normalize().scale(Math.sin(gimbal)));
+        return new Aim(edge, Math.clamp(request.dot(edge), 0, 1));
+    }
+
     @Override
     public PhysTickProgram physTickProgram() {
         return program;
@@ -181,9 +278,11 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
     @Override
     public void onPhysTickProgramStopped() {
         programThrottle = Double.NaN;
+        programDirection = null;
     }
 
-    private void burnFuel(double throttle) {
+    /** Burns for {@code throttle}, the thrust pushing along {@code direction}, a unit vector in the grid's axes. */
+    private void burnFuel(double throttle, Vec3 direction) {
         BlockState state = getBlockState();
         Direction facing = state.getValue(ThrusterBlock.FACING);
         Vec3 backwards = Vec3.atLowerCornerOf(facing.getNormal()).scale(-1);
@@ -237,7 +336,7 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
             }
         }
 
-        thrust = force > 0 ? backwards.scale(force) : Vec3.ZERO;
+        thrust = force > 0 ? direction.scale(force) : Vec3.ZERO;
 
         if (level instanceof ServerLevel serverLevel) {
             BlockPos front = worldPosition.relative(facing);
@@ -247,18 +346,36 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
 
         // Any burn at all shows at least the plume of a signal of 1, so a thruster never pushes without one.
         int burn = (int) Math.round(Math.min(1.0, filled) * SYNC_STEPS);
+        Direction[] across = gimbalAxes(facing);
         setSynced(drawn > 0 ? Math.max(burn, MIN_BURN_STEPS) : 0,
                 drawn > 0 ? (int) Math.round(blue / drawn * SYNC_STEPS) : 0,
-                drawn > 0 ? (int) Math.round(cold / drawn * SYNC_STEPS) : 0);
+                drawn > 0 ? (int) Math.round(cold / drawn * SYNC_STEPS) : 0,
+                gimbalSteps(direction, across[0]),
+                gimbalSteps(direction, across[1]));
     }
 
-    private void setSynced(int burn, int blue, int cold) {
-        if (burn == burnSteps && blue == blueSteps && cold == coldSteps) {
+    private static int gimbalSteps(Vec3 direction, Direction across) {
+        return (int) Math.round(direction.dot(Vec3.atLowerCornerOf(across.getNormal())) * GIMBAL_STEPS);
+    }
+
+    /** The two axes across a nozzle facing {@code facing} that the gimbal is synced along. */
+    private static Direction[] gimbalAxes(Direction facing) {
+        return switch (facing.getAxis()) {
+            case X -> new Direction[]{Direction.UP, Direction.SOUTH};
+            case Y -> new Direction[]{Direction.EAST, Direction.SOUTH};
+            case Z -> new Direction[]{Direction.EAST, Direction.UP};
+        };
+    }
+
+    private void setSynced(int burn, int blue, int cold, int u, int v) {
+        if (burn == burnSteps && blue == blueSteps && cold == coldSteps && u == gimbalU && v == gimbalV) {
             return;
         }
         burnSteps = burn;
         blueSteps = blue;
         coldSteps = cold;
+        gimbalU = u;
+        gimbalV = v;
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
@@ -279,6 +396,22 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
         return coldSteps / (float) SYNC_STEPS;
     }
 
+    /**
+     * The push direction last tick, a unit vector in the grid's own axes, as synced: what the steps used on average,
+     * to within {@link #GIMBAL_STEPS}.
+     */
+    public Vec3 syncedPushDirection() {
+        Direction facing = getBlockState().getValue(ThrusterBlock.FACING);
+        Direction[] across = gimbalAxes(facing);
+        double u = gimbalU / (double) GIMBAL_STEPS;
+        double v = gimbalV / (double) GIMBAL_STEPS;
+        double along = Math.sqrt(Math.max(0, 1 - u * u - v * v));
+        return Vec3.atLowerCornerOf(facing.getNormal()).scale(-along)
+                .add(Vec3.atLowerCornerOf(across[0].getNormal()).scale(u))
+                .add(Vec3.atLowerCornerOf(across[1].getNormal()).scale(v))
+                .normalize();
+    }
+
     /** The thrust from what was burnt last tick, in the grid's own axes. */
     public Vec3 thrust() {
         return thrust;
@@ -293,17 +426,22 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
 
     /**
      * Runs the phys tick program, then pushes the grid with the throttle's share of the full thrust through the
-     * centre of mass, damps its drift and going backwards ({@link #damping}) as much as {@link #dampingShare}
+     * centre of mass, along the axis or where {@code thrust_vec} aimed it, damps its drift and going backwards ({@link #damping}) as much as {@link #dampingShare}
      * allows, and turns it as much as {@link #turn} allows. The throttle is noted for the next tick to burn for.
      */
     @Override
     public void onGridPhysicsTick(GridPhysics physics) {
         // A step whose program runs no thrust goes by the signal.
         programThrottle = Double.NaN;
+        programDirection = null;
         runPhysTickProgram(physics);
         double throttle = throttle();
-        samples.add(throttle);
-        Vec3 force = fullThrust.scale(throttle);
+        Vec3 direction = pushDirection();
+        samples.add(throttle, direction);
+        Vec3 full = fullThrust;
+        // Straight, the full thrust as it was handed over; aimed, as hard along the aim.
+        boolean aimed = program.isRunning() && programDirection != null;
+        Vec3 force = aimed ? direction.scale(full.length() * throttle) : full.scale(throttle);
         if (force.lengthSqr() == 0) {
             return;
         }
@@ -404,28 +542,85 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
         return t * t * (3 - 2 * t);
     }
 
-    /** The throttles the physics steps used since the last tick, which the steps add to and the tick takes. */
+    /**
+     * The throttles and push directions the physics steps used since the last tick, which the steps add to and the
+     * tick takes.
+     */
     private static final class ThrottleSamples {
         private double sum;
+        private Vec3 directions = Vec3.ZERO;
         private int steps;
 
-        synchronized void add(double throttle) {
+        synchronized void add(double throttle, Vec3 direction) {
             sum += throttle;
+            directions = directions.add(direction);
             steps++;
         }
 
         synchronized Average take() {
-            Average average = new Average(steps == 0 ? 0 : sum / steps, steps);
+            Average average = new Average(steps == 0 ? 0 : sum / steps,
+                    directions.lengthSqr() < 1e-12 ? null : directions.normalize(), steps);
             sum = 0;
+            directions = Vec3.ZERO;
             steps = 0;
             return average;
         }
 
-        record Average(double throttle, int steps) {
+        /** {@code direction} is null when the steps' directions cancel out, or there were none. */
+        record Average(double throttle, @Nullable Vec3 direction, int steps) {
         }
     }
 
     // --- exhaust ----------------------------------------------------------------------------
+
+    /** Client: turns the shown nozzle a step towards the synced gimbal. */
+    private void tickGimbal() {
+        Vec3 target = syncedPushDirection().reverse();
+        lastShownExhaust = shownExhaust;
+        shownExhaust = shownExhaust == null
+                ? target
+                : smoothTowards(shownExhaust, target);
+        if (lastShownExhaust == null) {
+            lastShownExhaust = shownExhaust;
+        }
+    }
+
+    private static Vec3 smoothTowards(Vec3 from, Vec3 to) {
+        Vec3 next = from.add(to.subtract(from).scale(GIMBAL_SMOOTHING));
+        // Halfway round, as when the block is turned over, the blend would pass through zero.
+        return next.lengthSqr() < 1e-6 ? to : next.normalize();
+    }
+
+    /**
+     * Client: the way the nozzle and its exhaust point, a unit vector in the block's space, smoothed and
+     * interpolated to {@code partialTick}.
+     */
+    public Vec3 shownExhaustDirection(float partialTick) {
+        Vec3 shown = shownExhaust;
+        Vec3 last = lastShownExhaust;
+        if (shown == null || last == null) {
+            return syncedPushDirection().reverse();
+        }
+        Vec3 blended = last.lerp(shown, partialTick);
+        return blended.lengthSqr() < 1e-6 ? shown : blended.normalize();
+    }
+
+    /**
+     * Client: the way the nozzle model points, a unit vector in the block's space: half as far off the axis as the
+     * exhaust ({@link #shownExhaustDirection}), so a full gimbal does not swing it far out of the block. The plume
+     * still leaves along the exhaust direction.
+     */
+    public Vec3 shownNozzleDirection(float partialTick) {
+        Vec3 facing = Vec3.atLowerCornerOf(getBlockState().getValue(ThrusterBlock.FACING).getNormal());
+        // Between two unit vectors, their sum bisects the angle; the exhaust is never more than 45 degrees off.
+        return facing.add(shownExhaustDirection(partialTick)).normalize();
+    }
+
+    /** Where the nozzle pivots, in the block's space. */
+    public Vec3 gimbalPivot() {
+        Vec3 facing = Vec3.atLowerCornerOf(getBlockState().getValue(ThrusterBlock.FACING).getNormal());
+        return Vec3.atCenterOf(worldPosition).add(facing.scale(GIMBAL_PIVOT));
+    }
 
     @Override
     public @Nullable ExhaustParams getCurrentExhaust() {
@@ -433,12 +628,13 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
         if (burn <= 0) {
             return null;
         }
-        Vec3 direction = Vec3.atLowerCornerOf(getBlockState().getValue(ThrusterBlock.FACING).getNormal());
+        Vec3 direction = shownExhaustDirection(1);
+        Vec3 nozzle = shownNozzleDirection(1);
         return new ExhaustParams(
                 burn,
                 0.5f,
                 0.3f + 0.7f * burn,
-                Vec3.atCenterOf(worldPosition).add(direction.scale(0.55)),
+                gimbalPivot().add(nozzle.scale(EXHAUST_OFFSET - GIMBAL_PIVOT)),
                 direction,
                 ExhaustColor.ORANGE,
                 blueFraction(),
@@ -455,6 +651,8 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
         tag.putByte(BURN_KEY, (byte) burnSteps);
         tag.putByte(BLUE_KEY, (byte) blueSteps);
         tag.putByte(COLD_KEY, (byte) coldSteps);
+        tag.putByte(GIMBAL_U_KEY, (byte) gimbalU);
+        tag.putByte(GIMBAL_V_KEY, (byte) gimbalV);
         return tag;
     }
 
@@ -476,5 +674,7 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
         burnSteps = tag.getByte(BURN_KEY);
         blueSteps = tag.getByte(BLUE_KEY);
         coldSteps = tag.getByte(COLD_KEY);
+        gimbalU = tag.getByte(GIMBAL_U_KEY);
+        gimbalV = tag.getByte(GIMBAL_V_KEY);
     }
 }

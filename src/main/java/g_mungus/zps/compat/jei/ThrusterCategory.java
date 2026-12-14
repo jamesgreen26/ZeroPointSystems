@@ -4,6 +4,7 @@ import g_mungus.zps.ZPSMod;
 import g_mungus.zps.block.ModBlocks;
 import g_mungus.zps.block.gas.ThrusterBlock;
 import g_mungus.zps.blockentity.gas.ThrusterPropellant;
+import g_mungus.zps.client.renderer.ThrusterNozzleRenderer;
 import g_mungus.zps.item.ModItems;
 import g_mungus.zps.recipe.ThrusterFlame;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -14,12 +15,16 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.valkyrienskies.kelvin.api.GasType;
 import org.valkyrienskies.kelvin.api.recipe.KelvinGasIngredient;
@@ -129,7 +134,12 @@ public class ThrusterCategory implements IRecipeCategory<ThrusterCategory.Fuel> 
     @Override
     public void draw(Fuel fuel, IRecipeSlotsView slotsView, GuiGraphics graphics, double mouseX, double mouseY) {
         PAGE.drawStage(graphics);
-        PAGE.drawBlock(graphics, THRUSTER);
+        PAGE.drawMachine(graphics, (pose, buffers) -> {
+            MachinePage.renderBlock(pose, buffers, THRUSTER);
+            // The nozzle is drawn apart from the block, as it gimbals in the world.
+            ThrusterNozzleRenderer.renderNozzle(Minecraft.getInstance().getItemRenderer(), pose, buffers,
+                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Direction.EAST, new Vec3(1, 0, 0));
+        });
         drawExhaust(graphics, fuel.propellant().flame());
         PAGE.drawBar(graphics, 0, Component.translatable("jei.zps.thruster.burn_rate", formatMass(kgPerSecond(fuel))));
         PAGE.drawBar(graphics, 1, Component.translatable("jei.zps.thruster.thrust", Math.round(fuel.propellant().fullThrust())));

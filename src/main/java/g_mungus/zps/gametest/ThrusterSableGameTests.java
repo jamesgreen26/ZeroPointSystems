@@ -170,4 +170,92 @@ public class ThrusterSableGameTests {
             }
         });
     }
+
+    /**
+     * A program's thrust_vec aims the push in the sublevel's own axes: inside the cone where asked, outside it at the
+     * nearest edge; the thrust, and the direction sent to clients, follow.
+     */
+    @GameTest(template = TEMPLATE, batch = "thrusterSable_vec", skyAccess = true, timeoutTicks = 200)
+    public static void thrustVecProgram_aimsThePush(GameTestHelper helper) {
+        if (!Compat.isSableLoaded()) {
+            helper.succeed();
+            return;
+        }
+        ServerLevel level = helper.getLevel();
+        List<BlockPos> blocks = new ArrayList<>();
+        for (int x = 4; x <= 6; x++) {
+            for (int z = 4; z <= 6; z++) {
+                BlockPos pos = new BlockPos(x, 3, z);
+                if (x == 5 && z == 5) {
+                    helper.setBlock(pos, ModBlocks.THRUSTER.get().defaultBlockState()
+                            .setValue(ThrusterBlock.FACING, Direction.DOWN).setValue(ThrusterBlock.POWER, 0));
+                } else {
+                    helper.setBlock(pos, Blocks.STONE);
+                }
+                blocks.add(helper.absolutePos(pos));
+            }
+        }
+        BlockPos min = helper.absolutePos(new BlockPos(4, 3, 4));
+        BlockPos max = helper.absolutePos(new BlockPos(6, 3, 6));
+        SableBeamRig[] rig = {null};
+        ThrusterBlockEntity[] thruster = {null};
+        int[] tick = {-3};
+        Vec3 inside = new Vec3(0.3, 1, 0).normalize();
+        double half = Math.sqrt(0.5);
+        Vec3 edge = new Vec3(0, half, half);
+        // Out of the step that last ran, after each phase settles: the throttle, the thrust and the synced aim.
+        Object[][] seen = new Object[2][];
+        helper.onEachTick(() -> {
+            int at = tick[0]++;
+            if (at == -1) {
+                rig[0] = SableBeamRig.assemble(level, min, max, blocks, new Quaterniond(),
+                        new Vector3d(min.getX() + 1.5, min.getY() + 40, min.getZ() + 1.5));
+                for (BlockPos pos : rig[0].blocksLeft()) {
+                    if (level.getBlockEntity(pos) instanceof ThrusterBlockEntity found) {
+                        thruster[0] = found;
+                    }
+                }
+                SableGridPhysicsProbe.setPhysicsPaused(level, false);
+                return;
+            }
+            if (at < 0 || at > 60 || thruster[0] == null) {
+                return;
+            }
+            ThrusterBlockEntity t = thruster[0];
+            GasType air = GasTypeRegistry.INSTANCE.getGasType(AtmosphericComposition.AIR);
+            KelvinMod.INSTANCE.forceGetKelvin().addGasAtTemperature(
+                    GasEdgeNegotiator.nodePos(level, t.getBlockPos()), air, air.molesToMass(1), 300.0);
+            String command = at <= 30 ? "thrust_vec 0.3 1 0" : "thrust_vec 0 0 1";
+            ScriptCommandFailure failure = ZPSScripts.get().tryRun("on_phys_tick command(" + command + ")",
+                    level.getServer().createCommandSourceStack().withLevel(level), t.getBlockPos());
+            if (failure != null) {
+                SableGridPhysicsProbe.setPhysicsPaused(level, true);
+                rig[0].remove();
+                helper.fail("Sending " + command + " should not fail, got " + failure);
+                return;
+            }
+            if (at == 30 || at == 60) {
+                seen[at / 30 - 1] = new Object[]{t.throttle(), t.thrust(), t.syncedPushDirection()};
+            }
+            if (at == 60) {
+                SableGridPhysicsProbe.setPhysicsPaused(level, true);
+                rig[0].remove();
+                checkAim(helper, seen[0], inside, Math.min(new Vec3(0.3, 1, 0).length(), 1), "inside the cone");
+                checkAim(helper, seen[1], edge, half, "square across");
+                helper.succeed();
+            }
+        });
+    }
+
+    private static void checkAim(GameTestHelper helper, Object[] seen, Vec3 direction, double throttle, String what) {
+        double setThrottle = (double) seen[0];
+        Vec3 thrust = (Vec3) seen[1];
+        Vec3 synced = (Vec3) seen[2];
+        helper.assertTrue(Math.abs(setThrottle - throttle) < 1e-6,
+                what + ": the throttle should be " + throttle + ", is " + setThrottle);
+        helper.assertTrue(thrust.lengthSqr() > 0 && thrust.normalize().distanceTo(direction) < 1e-6,
+                what + ": the thrust should push along " + direction + ", pushes " + thrust);
+        helper.assertTrue(synced.distanceTo(direction) < 0.03,
+                what + ": clients should be sent " + direction + ", are sent " + synced);
+    }
 }

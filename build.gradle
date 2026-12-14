@@ -277,6 +277,8 @@ dependencies {
     localRuntime("cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cc_tweaked_version}")
     // CC: Sable, whose computer APIs the ComputerCraft compat makes script commands from.
     localRuntime("maven.modrinth:cc-sable:j0UWQoMG") { transitive = false } // 1.3.4, NeoForge
+    // Create Aeronautics, for local runs and gametests only: to see ZPS alongside its Sable-based ships.
+    localRuntime("maven.modrinth:create-aeronautics:44pLdPGg") { transitive = false } // 1.3.2, NeoForge; 1.3.3 needs NeoForge 21.1.247
 
     runtimeOnly("dev.engine-room.vanillin:vanillin-neoforge-$minecraft_version:$vanillin_version")
 

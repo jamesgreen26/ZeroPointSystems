@@ -1245,6 +1245,27 @@ public class ScriptCommandGameTests {
         helper.succeed();
     }
 
+    /** {@code scale} multiplies a direction by a number: a unit direction scaled by 2.5 is 2.5 long. */
+    @GameTest(template = TEMPLATE)
+    public static void zpsScript_scaleVecDir_multipliesItsLength(GameTestHelper helper) {
+        BlockPos absPos = prepareCommandTarget(helper);
+        String target = formatCommandDouble(absPos.getX() + 10.5) + " " + formatCommandDouble(absPos.getY() + 0.5)
+                + " " + formatCommandDouble(absPos.getZ() + 0.5);
+
+        int result = runScriptCommand(
+                helper,
+                absPos,
+                "set_redstone value_of(pos center direction_to " + target + " scale 2.5 length * 4 rounded_down)"
+        );
+        if (result != 1) {
+            helper.fail("zps_script scale returned " + result + " instead of 1");
+            return;
+        }
+
+        assertStoredRedstone(helper, absPos, 10, "zps_script scale");
+        helper.succeed();
+    }
+
     /**
      * {@code write_page value_of(dimension as_string + "(")} should evaluate the
      * string expression through the public command path and write the result to

@@ -181,6 +181,7 @@ public class ClientSetup {
         event.register(ChainsawItemRenderer.BLADE_MODEL);
         event.register(RollingMillBlockEntityRenderer.ROLLER_MODEL);
         event.register(ImpactPistonBlockEntityRenderer.ROD_MODEL);
+        event.register(ThrusterNozzleRenderer.NOZZLE_MODEL);
         event.register(GasGaugeBlockEntityRenderer.NEEDLE_MODEL);
         event.register(GasGaugeBlockEntityRenderer.PRESSURE_NEEDLE_MODEL);
         event.register(LargeSpaceDoorBlockEntityRenderer.LEFT_MODEL);
@@ -258,6 +259,12 @@ public class ClientSetup {
             SimpleBlockEntityVisualizer.builder(ModBlockEntities.IMPACT_PISTON.get())
                     .factory(ImpactPistonVisual::new)
                     // The BER draws the rod as a fallback when Flywheel's backend is unavailable.
+                    .neverSkipVanillaRender()
+                    .apply();
+            BlockEntityRenderers.register(ModBlockEntities.THRUSTER.get(), ThrusterNozzleRenderer::new);
+            SimpleBlockEntityVisualizer.builder(ModBlockEntities.THRUSTER.get())
+                    .factory(ThrusterNozzleVisual::new)
+                    // The BER draws the nozzle as a fallback when Flywheel's backend is unavailable.
                     .neverSkipVanillaRender()
                     .apply();
             BlockEntityRenderers.register(ModBlockEntities.REACTOR_PORT.get(), ReactorWallOverlayRenderer::new);

@@ -109,5 +109,11 @@ public class ZPSScriptExecutors {
         event.registerPhysTickExecutor(ZPSNodes.executor("thrust", BuiltInTypes.DOUBLE,
                 DoubleArgumentType.doubleArg(0, 1), PhysTickCommand::thrust)
                 .withApplicability(BlockApplicability.of("zps:thruster")));
+
+        // As thrust, the push given as a vector in the ship's own axes, its length the throttle; the nozzle gimbals
+        // to follow it up to 45 degrees off its axis.
+        event.registerPhysTickExecutor(ZPSNodes.executor("thrust_vec", ZPSScriptTypes.VEC_DIR,
+                PhysTickCommand::thrustVec)
+                .withApplicability(BlockApplicability.of("zps:thruster")));
     }
 }

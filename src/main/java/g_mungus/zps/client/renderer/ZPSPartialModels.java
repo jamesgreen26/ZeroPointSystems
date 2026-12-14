@@ -12,6 +12,8 @@ public final class ZPSPartialModels {
             PartialModel.of(ZPSMod.resource("block/rolling_mill_roller"));
     public static final PartialModel IMPACT_PISTON_ROD =
             PartialModel.of(ZPSMod.resource("block/impact_piston_rod"));
+    public static final PartialModel THRUSTER_NOZZLE =
+            PartialModel.of(ZPSMod.resource("block/thruster_nozzle"));
 
     private ZPSPartialModels() {
     }

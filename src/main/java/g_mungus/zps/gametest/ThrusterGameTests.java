@@ -260,6 +260,36 @@ public class ThrusterGameTests {
         return new Vec3(0, -ThrusterBlockEntity.maxThrust(), 0);
     }
 
+    /** Inside the 90 degree cone, a thrust_vec push goes where it is asked, its length the throttle. */
+    @GameTest(template = TEMPLATE)
+    public static void aimInsideTheCone_pushesWhereAsked(GameTestHelper helper) {
+        Vec3 request = new Vec3(0.3, 1, 0).normalize().scale(0.5);
+        ThrusterBlockEntity.Aim aim = ThrusterBlockEntity.aim(new Vec3(0, 1, 0), request);
+        helper.assertTrue(aim.direction().distanceTo(request.normalize()) < 1e-9,
+                "The push should point where asked, points " + aim.direction());
+        helper.assertTrue(Math.abs(aim.throttle() - 0.5) < 1e-9, "The throttle should be the length, is " + aim.throttle());
+        ThrusterBlockEntity.Aim long_ = ThrusterBlockEntity.aim(new Vec3(0, 1, 0), new Vec3(0, 3, 0));
+        helper.assertTrue(long_.throttle() == 1, "A push longer than 1 should be a full throttle, is " + long_.throttle());
+        helper.succeed();
+    }
+
+    /** Outside the cone, the push goes along its nearest edge, only the part of the request along it kept. */
+    @GameTest(template = TEMPLATE)
+    public static void aimOutsideTheCone_clampsToTheEdge(GameTestHelper helper) {
+        double half = Math.sqrt(0.5);
+        ThrusterBlockEntity.Aim aim = ThrusterBlockEntity.aim(new Vec3(0, 1, 0), new Vec3(1, 0, 0));
+        helper.assertTrue(aim.direction().distanceTo(new Vec3(half, half, 0)) < 1e-9,
+                "Square across, the push should be at the cone's edge, is " + aim.direction());
+        helper.assertTrue(Math.abs(aim.throttle() - half) < 1e-9,
+                "Square across, the throttle should be the part along the edge, is " + aim.throttle());
+        ThrusterBlockEntity.Aim back = ThrusterBlockEntity.aim(new Vec3(0, 1, 0), new Vec3(0.2, -1, 0));
+        helper.assertTrue(back.throttle() == 0, "Pointing backwards should give no throttle, gives " + back.throttle());
+        ThrusterBlockEntity.Aim none = ThrusterBlockEntity.aim(new Vec3(0, 1, 0), Vec3.ZERO);
+        helper.assertTrue(none.throttle() == 0 && none.direction().equals(new Vec3(0, 1, 0)),
+                "No push should be no throttle along the axis, is " + none);
+        helper.succeed();
+    }
+
     /** Lined up with the centre of mass: the whole thrust through it, and no turn. */
     @GameTest(template = TEMPLATE)
     public static void thrustThroughTheCentreOfMass_onlyPushes(GameTestHelper helper) {

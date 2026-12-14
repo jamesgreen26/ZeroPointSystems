@@ -106,7 +106,7 @@ if ship pos distance_to 0 0 0 > 100 set_redstone 15
 
 ## Vec Dir
 
-方向向量。获取自：`vec_pos direction_to`、`ship world_vel`、`ship local_vel`、`ship dir`、`sublevel world_vel`、`sublevel local_vel`、`sublevel dir`、`vec_dir normalize`、`vec_dir cross`
+方向向量。获取自：`vec_pos direction_to`、`ship world_vel`、`ship local_vel`、`ship dir`、`sublevel world_vel`、`sublevel local_vel`、`sublevel dir`、`vec_dir normalize`、`vec_dir cross`、`vec_dir scale`
 
 | 映射器         | 输出    | 描述                   |
 | -------------- | ------- | ---------------------- |
@@ -117,6 +117,7 @@ if ship pos distance_to 0 0 0 > 100 set_redstone 15
 | `normalize`    | Vec Dir | 指向相同方向的单位向量 |
 | `cross <方向>` | Vec Dir | 与另一个方向的叉积     |
 | `dot <方向>`   | Double  | 与另一个方向的点积     |
+| `scale <倍数>` | Vec Dir | 乘以一个数的向量       |
 
 ---
 

@@ -4,6 +4,7 @@ import g_mungus.zps.blockentity.gas.ThrusterBlockEntity;
 import g_mungus.zps.commands.api.ZPSScriptContext;
 import g_mungus.zps.commands.phystick.PhysTickProgrammable;
 import g_mungus.zps.compat.Compat;
+import net.minecraft.world.phys.Vec3;
 
 public class PhysTickCommand {
 
@@ -26,6 +27,21 @@ public class PhysTickCommand {
         }
         if (context.blockEntity() instanceof ThrusterBlockEntity thruster) {
             thruster.setProgramThrottle(throttle);
+            return 1;
+        }
+        return 0;
+    }
+
+    /**
+     * {@code thrust_vec}: fires the thruster for the physics step it runs in with a push of {@code push}, in the
+     * ship's own axes, its length the throttle; the nozzle gimbals up to 45 degrees off its axis to follow it.
+     */
+    public static int thrustVec(Vec3 push, ZPSScriptContext context) {
+        if (context.physics() == null) {
+            throw new IllegalStateException("thrust_vec only runs inside on_phys_tick");
+        }
+        if (context.blockEntity() instanceof ThrusterBlockEntity thruster) {
+            thruster.setProgramThrust(push);
             return 1;
         }
         return 0;

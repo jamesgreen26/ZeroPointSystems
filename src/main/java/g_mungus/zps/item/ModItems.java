@@ -130,6 +130,9 @@ public class ModItems {
     public static final RegistryObject<Item> LAUNCH_PLATFORM = ITEMS.register("launch_platform",
             () -> new BlockItem(ModBlocks.LAUNCH_PLATFORM.get(), new Item.Properties()));
 
+    public static final RegistryObject<Item> GYROSCOPE = ITEMS.register("gyroscope",
+            () -> new BlockItem(ModBlocks.GYROSCOPE.get(), new Item.Properties()));
+
     public static final RegistryObject<Item> THRUSTER = ITEMS.register("thruster",
             () -> new BlockItem(ModBlocks.THRUSTER.get(), new Item.Properties()));
 

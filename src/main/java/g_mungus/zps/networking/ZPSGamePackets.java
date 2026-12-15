@@ -151,6 +151,12 @@ public class ZPSGamePackets {
                 .consumerMainThread(ReactorPortSettingsC2SPacket::handle)
                 .add();
 
+        INSTANCE.messageBuilder(GyroscopeSettingsC2SPacket.class, packetId++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(GyroscopeSettingsC2SPacket::encode)
+                .decoder(GyroscopeSettingsC2SPacket::decode)
+                .consumerMainThread(GyroscopeSettingsC2SPacket::handle)
+                .add();
+
         INSTANCE.messageBuilder(GasFilterSettingsC2SPacket.class, packetId++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(GasFilterSettingsC2SPacket::encode)
                 .decoder(GasFilterSettingsC2SPacket::decode)

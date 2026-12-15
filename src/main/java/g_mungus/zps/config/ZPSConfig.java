@@ -367,6 +367,17 @@ public class ZPSConfig {
         return doubleOr(thrusterMaxSpeed, THRUSTER_MAX_SPEED_DEFAULT);
     }
 
+    // --- gyroscope ------------------------------------------------------------------------
+
+    private static ForgeConfigSpec.ConfigValue<Double> gyroscopeFePerTorque;
+
+    public static final double GYROSCOPE_FE_PER_TORQUE_DEFAULT = 0.1;
+
+    /** FE a Gyroscope draws each tick for each newton-metre of torque it exerts. */
+    public static double gyroscopeFePerTorque() {
+        return doubleOr(gyroscopeFePerTorque, GYROSCOPE_FE_PER_TORQUE_DEFAULT);
+    }
+
     public static final ForgeConfigSpec SERVER_CONFIG_SPEC = buildServerConfig();
 
     private static ForgeConfigSpec buildServerConfig() {
@@ -441,6 +452,13 @@ public class ZPSConfig {
                          "is held back against its motion, in proportion to its thrust and its speed over this.",
                          "A scaled ship's is scaled with it, as in Genesis's space dimensions.")
                 .defineInRange("MaxSpeed", THRUSTER_MAX_SPEED_DEFAULT, 1.0, 1.0e6);
+        builder.pop();
+
+        builder.comment("Gyroscope.").push("Gyroscope");
+        gyroscopeFePerTorque = builder
+                .comment("FE a Gyroscope draws each tick for each newton-metre of torque it exerts. A plain",
+                         "block has a mass of 1. There is no other limit on its torque than the FE it has.")
+                .defineInRange("FePerTorque", GYROSCOPE_FE_PER_TORQUE_DEFAULT, 0.0, 1.0e6);
         builder.pop();
 
         builder.comment("Energy.").push("Energy");

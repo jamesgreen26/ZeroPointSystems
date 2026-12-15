@@ -16,6 +16,10 @@
     "mass": 500.0
   },
   {
+    "block": "zps:gyroscope",
+    "mass": 500.0
+  },
+  {
     "block": "zps:stepup_transformer",
     "mass": 170.0
   },

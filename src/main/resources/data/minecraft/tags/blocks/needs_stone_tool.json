@@ -5,6 +5,7 @@
     "zps:dense_cables",
     "zps:dense_cable_separator",
     "zps:dense_cable_compressor",
+    "zps:gyroscope",
     "zps:stepup_transformer",
     "zps:stepdown_transformer",
     "zps:redstone_converter",

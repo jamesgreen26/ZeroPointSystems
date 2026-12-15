@@ -1,6 +1,7 @@
 package g_mungus.zps.block;
 
 import g_mungus.zps.ZPSMod;
+import g_mungus.zps.block.GyroscopeBlock;
 import g_mungus.zps.block.gas.CreativeGasGeneratorBlock;
 import g_mungus.zps.block.gas.DuctBlock;
 import g_mungus.zps.block.gas.GasGaugeBlock;
@@ -251,6 +252,11 @@ public class ModBlocks {
 
     public static final RegistryObject<Block> LAUNCH_PLATFORM = BLOCKS.register("launch_platform",
             () -> new LaunchPlatformBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(3.5f)
+                    .requiresCorrectToolForDrops()));
+
+    public static final RegistryObject<Block> GYROSCOPE = BLOCKS.register("gyroscope",
+            () -> new GyroscopeBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
                     .strength(3.5f)
                     .requiresCorrectToolForDrops()));
 

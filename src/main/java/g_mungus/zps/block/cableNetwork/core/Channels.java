@@ -1,7 +1,17 @@
 package g_mungus.zps.block.cableNetwork.core;
 
+import net.minecraft.core.Direction;
+import org.jetbrains.annotations.Nullable;
+
 public class Channels {
     public static final int MAIN = 0;
+
+    /**
+     * The first of four channels for each face of a block that takes a dense cable on several faces (the Gyroscope):
+     * {@link #faceQuad}. Each sits at a multiple of four from {@link #QUAD_1}, so {@link #toQuad} gives a dense cable
+     * the channel it carries back.
+     */
+    public static final int FACE_QUAD_BASE = 33;
 
     public static final int QUAD_1 = 1;
     public static final int QUAD_2 = 2;
@@ -70,5 +80,19 @@ public class Channels {
             return ((in - DOD_A) % 4) + QUAD_1;
         }
         return ((in - QUAD_1) % 4 + 4) % 4 + QUAD_1;
+    }
+
+    /** The channel a block's {@code face} gives a dense cable's {@code quad} ({@link #QUAD_1} to {@link #QUAD_4}). */
+    public static int faceQuad(Direction face, int quad) {
+        return FACE_QUAD_BASE + face.get3DDataValue() * 4 + (quad - QUAD_1);
+    }
+
+    /** The face a {@link #faceQuad} channel belongs to, or null for any other channel. */
+    public static @Nullable Direction faceOf(int channel) {
+        int index = channel - FACE_QUAD_BASE;
+        if (index < 0 || index >= 6 * 4) {
+            return null;
+        }
+        return Direction.from3DDataValue(index / 4);
     }
 }

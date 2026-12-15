@@ -1,5 +1,6 @@
 package g_mungus.zps.commands.content.executors;
 
+import g_mungus.zps.blockentity.GyroscopeBlockEntity;
 import g_mungus.zps.blockentity.gas.ThrusterBlockEntity;
 import g_mungus.zps.commands.api.ZPSScriptContext;
 import g_mungus.zps.commands.phystick.PhysTickProgrammable;
@@ -42,6 +43,21 @@ public class PhysTickCommand {
         }
         if (context.blockEntity() instanceof ThrusterBlockEntity thruster) {
             thruster.setProgramThrust(push);
+            return 1;
+        }
+        return 0;
+    }
+
+    /**
+     * {@code torque}: turns the ship with the Gyroscope for the physics step it runs in, about {@code share} in the
+     * ship's own axes, its length the share of the Gyroscope's set maximum torque, held to 1; in place of redstone.
+     */
+    public static int torque(Vec3 share, ZPSScriptContext context) {
+        if (context.physics() == null) {
+            throw new IllegalStateException("torque only runs inside on_phys_tick");
+        }
+        if (context.blockEntity() instanceof GyroscopeBlockEntity gyroscope) {
+            gyroscope.setProgramTorque(share);
             return 1;
         }
         return 0;

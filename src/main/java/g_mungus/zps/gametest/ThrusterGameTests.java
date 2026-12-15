@@ -629,6 +629,61 @@ public class ThrusterGameTests {
         });
     }
 
+    /**
+     * A dyed group is lined up or not by its total push, as one thruster would be. A lift pair and a north and south
+     * pair aimed straight up, held to their gimbals' edges so they push up and across each other, with the centre of
+     * mass two blocks above the group and a little aside: the cross pushes cancel and the total is lined up, so the
+     * group does not turn the grid. Judged one by one, the aimed pair would be far off the line and turn it.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void dyedGroup_judgedOnItsTotalPush(GameTestHelper helper) {
+        BlockPos north = new BlockPos(3, 2, 2);
+        BlockPos south = new BlockPos(3, 2, 4);
+        List<ThrusterBlockEntity> group = List.of(
+                placeThruster(helper, LEFT, Direction.DOWN, 15),
+                placeThruster(helper, RIGHT, Direction.DOWN, 15),
+                placeThruster(helper, north, Direction.NORTH, 0),
+                placeThruster(helper, south, Direction.SOUTH, 0));
+        for (BlockPos at : List.of(LEFT, RIGHT, north, south)) {
+            feed(helper, at, ModGases.STELLANE, MOLES);
+        }
+        helper.runAfterDelay(BURN_TICKS, () -> {
+            for (BlockPos at : List.of(LEFT, RIGHT, north, south)) {
+                dye(helper, at, ThrusterColor.CYAN);
+            }
+            for (ThrusterBlockEntity aimed : List.of(group.get(2), group.get(3))) {
+                aimed.physTickProgram().accept("thrust_vec 0 1 0", source(helper), helper.getLevel(),
+                        aimed.getBlockPos());
+            }
+            Vec3 middle = Vec3.ZERO;
+            for (ThrusterBlockEntity thruster : group) {
+                middle = middle.add(Vec3.atCenterOf(thruster.getBlockPos()).scale(0.25));
+            }
+            Vec3 centreOfMass = middle.add(0.4, 2, 0);
+            Vec3 torque = Vec3.ZERO;
+            Vec3 push = Vec3.ZERO;
+            for (int pass = 0; pass < 2; pass++) {
+                torque = Vec3.ZERO;
+                push = Vec3.ZERO;
+                for (ThrusterBlockEntity thruster : group) {
+                    RecordingPhysics physics = new RecordingPhysics(centreOfMass, Vec3.ZERO, 1).onGrid("cyan-group");
+                    thruster.onGridPhysicsTick(physics);
+                    for (Vec3 turn : physics.torques) {
+                        torque = torque.add(turn);
+                    }
+                    for (Vec3[] force : physics.forces) {
+                        push = push.add(force[1]);
+                    }
+                }
+            }
+            helper.assertTrue(push.y > 0 && Math.abs(push.z) < 1e-6,
+                    "The aimed pair should push up and across each other, cancelling across, the group pushes " + push);
+            helper.assertTrue(torque.lengthSqr() < 1e-12,
+                    "Lined up by its total push, the group should not turn the grid, turns " + torque);
+            helper.succeed();
+        });
+    }
+
     /** A dye paints a thruster and is used up; an axe scrapes the dye back off. */
     @GameTest(template = TEMPLATE)
     public static void dyeAndAxe_paintAndScrape(GameTestHelper helper) {

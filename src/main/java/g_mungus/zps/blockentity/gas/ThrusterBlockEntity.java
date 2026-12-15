@@ -463,32 +463,36 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
         Vec3 force = aimed ? direction.scale(full.length() * throttle) : full.scale(throttle);
         // A dyed thruster pushes from its group's mean, and is noted in it even while idle, so the group's
         // position does not move as its members are throttled or run dry.
-        Placement placement = placement(physics);
+        Placement placement = placement(physics, force);
         if (force.lengthSqr() == 0) {
             return;
         }
         Vec3 centreOfMass = physics.centreOfMass();
         Vec3 lever = placement.position().subtract(centreOfMass);
         Vec3 velocity = physics.toGridDirection(physics.linearVelocity());
+        // Lined up or not by the group's total push, as one thruster: the members' turns add up to its turn.
+        double turnShare = turnShare(lever, placement.totalPush());
         // The group's members share one damping limit, as one thruster would have.
-        Vec3 damping = damping(force, velocity, physics.mass() / placement.members())
-                .scale(dampingShare(lever, force));
+        Vec3 damping = damping(force, velocity, physics.mass() / placement.members()).scale(1 - turnShare);
         physics.applyForce(centreOfMass, force.add(damping).add(speedLimit(force, velocity)));
-        Vec3 turn = turn(lever, force);
+        Vec3 turn = lever.cross(force).scale(turnShare);
         if (turn.lengthSqr() > 0) {
             physics.applyTorque(turn);
         }
     }
 
-    /** Where a thruster pushes from, in its grid's block space, and how many thrusters push from there with it. */
-    private record Placement(Vec3 position, int members) {
+    /**
+     * Where a thruster pushes from, in its grid's block space, how many thrusters push from there with it, and their
+     * total push, which decides whether they are lined up with the centre of mass.
+     */
+    private record Placement(Vec3 position, int members, Vec3 totalPush) {
     }
 
     /**
      * Where this thruster pushes from: undyed, its own centre; dyed, the mean of its colour's group on this grid,
      * noting it there ({@link ThrusterGroups}).
      */
-    private Placement placement(GridPhysics physics) {
+    private Placement placement(GridPhysics physics, Vec3 push) {
         ThrusterColor color = getBlockState().getValue(ThrusterBlock.COLOR);
         Level at = level;
         ThrusterGroups.Key key = color == ThrusterColor.NONE || at == null
@@ -500,10 +504,10 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
         }
         groupKey = key;
         if (key == null) {
-            return new Placement(Vec3.atCenterOf(worldPosition), 1);
+            return new Placement(Vec3.atCenterOf(worldPosition), 1, push);
         }
-        ThrusterGroups.Mean mean = ThrusterGroups.note(key, worldPosition, at.getGameTime());
-        return new Placement(mean.position(), Math.max(1, mean.members()));
+        ThrusterGroups.Mean mean = ThrusterGroups.note(key, worldPosition, at.getGameTime(), push);
+        return new Placement(mean.position(), Math.max(1, mean.members()), mean.totalPush());
     }
 
     /** Broken or moved off: out of its group at once. */

@@ -72,7 +72,7 @@ if held_item id == value_of(page_contents get_line 0) use 6 1 4
 
 ## Vec Pos
 
-浮点数位置。获取自：`pos center`、`ship pos`、`ship pos_to_local`、`ship pos_to_world`、`sublevel pos`
+浮点数位置。获取自：`string as_vec_pos`、`pos center`、`ship pos`、`ship pos_to_local`、`ship pos_to_world`、`sublevel pos`
 
 | 映射器                | 输出     | 描述                         |
 | --------------------- | -------- | ---------------------------- |
@@ -82,6 +82,7 @@ if held_item id == value_of(page_contents get_line 0) use 6 1 4
 | `distance_to <坐标>`  | Double   | 与所给位置间的距离           |
 | `direction_to <坐标>` | Vec Dir  | 指向所给位置的归一化方向向量 |
 | `rounded_down`        | BlockPos | 向下取整各分量，得到方块位置 |
+| `as_string` | String | 格式化为`"x y z"` |
 
 例如：
 
@@ -93,7 +94,7 @@ if ship pos distance_to 0 0 0 > 100 set_redstone 15
 
 ## Vec Box
 
-尺寸向量（宽、高、深）。获取自：`ship bounding_box`、`sublevel bounding_box`
+尺寸向量（宽、高、深）。获取自：`string as_vec_box`、`ship bounding_box`、`sublevel bounding_box`
 
 | 映射器   | 输出   | 描述                |
 | -------- | ------ | ------------------- |
@@ -101,12 +102,13 @@ if ship pos distance_to 0 0 0 > 100 set_redstone 15
 | `y`      | Double | 高度                |
 | `z`      | Double | 深度                |
 | `volume` | Double | 总体积（x × y × z） |
+| `as_string` | String | 格式化为`"x y z"` |
 
 ---
 
 ## Vec Dir
 
-方向向量。获取自：`vec_pos direction_to`、`ship world_vel`、`ship local_vel`、`ship dir_to_local`、`ship dir_to_world`、`sublevel world_vel`、`sublevel local_vel`、`vec_dir normalize`、`vec_dir cross`、`vec_dir scale`、`vec_dir add`
+方向向量。获取自：`string as_vec_dir`、`vec_pos direction_to`、`ship world_vel`、`ship local_vel`、`ship dir_to_local`、`ship dir_to_world`、`sublevel world_vel`、`sublevel local_vel`、`vec_dir normalize`、`vec_dir cross`、`vec_dir scale`、`vec_dir add`
 
 | 映射器         | 输出    | 描述                   |
 | -------------- | ------- | ---------------------- |
@@ -119,6 +121,7 @@ if ship pos distance_to 0 0 0 > 100 set_redstone 15
 | `dot <方向>`   | Double  | 与另一个方向的点积     |
 | `scale <倍数>` | Vec Dir | 乘以一个数的向量       |
 | `add <方向>`   | Vec Dir | 与另一个向量之和       |
+| `as_string` | String | 格式化为`"x y z"` |
 
 ---
 
@@ -174,7 +177,7 @@ set_redstone value_of(pos x & 15)
 
 ## String
 
-获取自：`page_contents`、`script_contents`、`pos as_string`、`dimension as_string`、`int as_string`、`int as_char`、`double as_string`、`boolean as_string`、`ship slug`、`sublevel name`、`sublevel id`
+获取自：`page_contents`、`script_contents`、`pos as_string`、`vec_pos as_string`、`vec_dir as_string`、`vec_box as_string`、`dimension as_string`、`int as_string`、`int as_char`、`double as_string`、`boolean as_string`、`ship slug`、`sublevel name`、`sublevel id`
 
 | 映射器              | 输出      | 描述                                         |
 | ------------------- | --------- | -------------------------------------------- |
@@ -188,6 +191,9 @@ set_redstone value_of(pos x & 15)
 | `as_int`            | Int       | 解析为整数                                   |
 | `as_double`         | Double    | 解析为双精度浮点数                           |
 | `as_block_pos`      | BlockPos  | 按`"x y z"`格式解析                          |
+| `as_vec_pos`        | Vec Pos   | 按`"x y z"`格式解析                          |
+| `as_vec_dir`        | Vec Dir   | 按`"x y z"`格式解析                          |
+| `as_vec_box`        | Vec Box   | 按`"x y z"`格式解析                          |
 | `as_boolean`        | Boolean   | 解析`"true"`/`"false"`（大小写不敏感）       |
 | `as_dimension`      | Dimension | 视作维度键                                   |
 

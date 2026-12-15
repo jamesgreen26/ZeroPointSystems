@@ -73,7 +73,7 @@ if held_item id == value_of(page_contents get_line 0) use 6 1 4
 
 ## Vec Pos
 
-A floating-point position. Produced by: `pos center`, `ship pos`, `ship pos_to_local`, `ship pos_to_world`, `sublevel pos`
+A floating-point position. Produced by: `string as_vec_pos`, `pos center`, `ship pos`, `ship pos_to_local`, `ship pos_to_world`, `sublevel pos`
 
 | Mapper | Output | Description |
 |--------|--------|-------------|
@@ -83,6 +83,7 @@ A floating-point position. Produced by: `pos center`, `ship pos`, `ship pos_to_l
 | `distance_to <coords>` | Double | Distance to the given position |
 | `direction_to <coords>` | Vec Dir | Normalized direction vector toward the given position |
 | `rounded_down` | BlockPos | Rounds each component down to get a block position |
+| `as_string` | String | Formats as `"x y z"` |
 
 Examples:
 
@@ -94,7 +95,7 @@ if ship pos distance_to 0 0 0 > 100 set_redstone 15
 
 ## Vec Box
 
-A size vector (width, height, depth). Produced by: `ship bounding_box`, `sublevel bounding_box`
+A size vector (width, height, depth). Produced by: `string as_vec_box`, `ship bounding_box`, `sublevel bounding_box`
 
 | Mapper | Output | Description |
 |--------|--------|-------------|
@@ -102,12 +103,13 @@ A size vector (width, height, depth). Produced by: `ship bounding_box`, `subleve
 | `y` | Double | Height |
 | `z` | Double | Depth |
 | `volume` | Double | Total volume (x × y × z) |
+| `as_string` | String | Formats as `"x y z"` |
 
 ---
 
 ## Vec Dir
 
-A direction vector. Produced by: `vec_pos direction_to`, `ship world_vel`, `ship local_vel`, `ship dir_to_local`, `ship dir_to_world`, `sublevel world_vel`, `sublevel local_vel`, `vec_dir normalize`, `vec_dir cross`, `vec_dir scale`, `vec_dir add`
+A direction vector. Produced by: `string as_vec_dir`, `vec_pos direction_to`, `ship world_vel`, `ship local_vel`, `ship dir_to_local`, `ship dir_to_world`, `sublevel world_vel`, `sublevel local_vel`, `vec_dir normalize`, `vec_dir cross`, `vec_dir scale`, `vec_dir add`
 
 | Mapper | Output | Description |
 |--------|--------|-------------|
@@ -120,6 +122,7 @@ A direction vector. Produced by: `vec_pos direction_to`, `ship world_vel`, `ship
 | `dot <direction>` | Double | Dot product with another direction |
 | `scale <factor>` | Vec Dir | The vector multiplied by a number |
 | `add <direction>` | Vec Dir | The sum of the vector and another |
+| `as_string` | String | Formats as `"x y z"` |
 
 ---
 
@@ -175,7 +178,7 @@ Produced by: `pos x/y/z` (Vec Pos), `vec_dir length/dot`, `vec_box volume`, `int
 
 ## String
 
-Produced by: `page_contents`, `script_contents`, `pos as_string`, `dimension as_string`, `int as_string`, `int as_char`, `double as_string`, `boolean as_string`, `ship slug`, `sublevel name`, `sublevel id`
+Produced by: `page_contents`, `script_contents`, `pos as_string`, `vec_pos as_string`, `vec_dir as_string`, `vec_box as_string`, `dimension as_string`, `int as_string`, `int as_char`, `double as_string`, `boolean as_string`, `ship slug`, `sublevel name`, `sublevel id`
 
 | Mapper | Output | Description |
 |--------|--------|-------------|
@@ -189,6 +192,9 @@ Produced by: `page_contents`, `script_contents`, `pos as_string`, `dimension as_
 | `as_int` | Int | Parse as integer |
 | `as_double` | Double | Parse as double |
 | `as_block_pos` | BlockPos | Parse as `"x y z"` format |
+| `as_vec_pos` | Vec Pos | Parse as `"x y z"` format |
+| `as_vec_dir` | Vec Dir | Parse as `"x y z"` format |
+| `as_vec_box` | Vec Box | Parse as `"x y z"` format |
 | `as_boolean` | Boolean | Parse `"true"` / `"false"` (case-insensitive) |
 | `as_dimension` | Dimension | Treat as a dimension key |
 

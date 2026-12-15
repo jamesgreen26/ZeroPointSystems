@@ -14,9 +14,12 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Dyed thrusters on one ship push as one: every thruster of a colour pushes as if it sat at the mean position of
  * all of them, so a group balanced about the centre of mass is lined up with it however it is throttled or fed.
+ * Whether the group is lined up is judged on its total push, as one thruster's would be, so members pushing across
+ * each other, whose pushes cancel, do not make the rest turn the ship.
  * <p>
  * Kept from the physics steps themselves, which may run off the server thread: each step a live member notes its
- * position under its ship and colour, and reads back the group's mean. A member not noted for {@link #STALE_TICKS}
+ * position and its push under its ship and colour, and reads back the group's mean and the sum of its members'
+ * latest pushes, which is at most a step behind for the others. A member not noted for {@link #STALE_TICKS}
  * game ticks, one broken, moved off the ship or redyed, has left. Nothing is saved; the groups fill again in the
  * first steps after a load.
  */
@@ -39,17 +42,19 @@ public final class ThrusterGroups {
     }
 
     /**
-     * Notes the member at {@code pos} in its ship's block space as present at {@code gameTime}, and gives the group:
-     * the mean position and member count as of this game tick.
+     * Notes the member at {@code pos} in its ship's block space as present at {@code gameTime} and pushing with
+     * {@code push} this step, and gives the group: the mean position and member count as of this game tick, and the
+     * total of its members' latest pushes.
      */
-    public static Mean note(Key key, BlockPos pos, long gameTime) {
+    public static Mean note(Key key, BlockPos pos, long gameTime, Vec3 push) {
         sweep(gameTime);
         Group group = GROUPS.computeIfAbsent(key, k -> new Group());
-        if (group.members.put(pos.immutable(), gameTime) == null) {
+        if (group.members.put(pos.immutable(), new Member(gameTime, push)) == null) {
             // A newcomer moves the mean at once, not from the next tick.
             group.snapshot = null;
         }
-        return group.mean(gameTime);
+        Position position = group.position(gameTime);
+        return new Mean(position.position(), position.members(), group.totalPush(gameTime));
     }
 
     /** Takes the member at {@code pos} out of a group at once, as when it is redyed, scraped or broken. */
@@ -60,8 +65,17 @@ public final class ThrusterGroups {
         }
     }
 
-    /** The mean of a group's members' centres, in the ship's block space, and how many members it has. */
-    public record Mean(Vec3 position, int members) {
+    /**
+     * The mean of a group's members' centres, in the ship's block space, how many members it has, and the sum of
+     * their latest pushes, in the ship's axes.
+     */
+    public record Mean(Vec3 position, int members, Vec3 totalPush) {
+    }
+
+    private record Member(long seen, Vec3 push) {
+    }
+
+    private record Position(Vec3 position, int members) {
     }
 
     private static void sweep(long gameTime) {
@@ -70,7 +84,7 @@ public final class ThrusterGroups {
         }
         lastSweep = gameTime;
         GROUPS.values().removeIf(group -> {
-            group.members.values().removeIf(seen -> isStale(seen, gameTime));
+            group.members.values().removeIf(member -> isStale(member.seen(), gameTime));
             return group.members.isEmpty();
         });
     }
@@ -87,19 +101,30 @@ public final class ThrusterGroups {
     }
 
     private static final class Group {
-        final Map<BlockPos, Long> members = new ConcurrentHashMap<>();
+        final Map<BlockPos, Member> members = new ConcurrentHashMap<>();
         /** The mean as worked out for the game tick it was, worked out again once a tick or when one joins. */
         volatile Snapshot snapshot;
 
-        Mean mean(long gameTime) {
+        /** The sum of the live members' latest pushes, worked out every step, as pushes change each step. */
+        Vec3 totalPush(long gameTime) {
+            Vec3 total = Vec3.ZERO;
+            for (Member member : members.values()) {
+                if (!isStale(member.seen(), gameTime)) {
+                    total = total.add(member.push());
+                }
+            }
+            return total;
+        }
+
+        Position position(long gameTime) {
             Snapshot cached = snapshot;
             if (cached != null && cached.gameTime == gameTime) {
-                return cached.mean;
+                return cached.position;
             }
             double x = 0, y = 0, z = 0;
             int count = 0;
-            for (Map.Entry<BlockPos, Long> member : members.entrySet()) {
-                if (isStale(member.getValue(), gameTime)) {
+            for (Map.Entry<BlockPos, Member> member : members.entrySet()) {
+                if (isStale(member.getValue().seen(), gameTime)) {
                     members.remove(member.getKey(), member.getValue());
                     continue;
                 }
@@ -108,12 +133,12 @@ public final class ThrusterGroups {
                 z += member.getKey().getZ() + 0.5;
                 count++;
             }
-            Mean mean = new Mean(count == 0 ? Vec3.ZERO : new Vec3(x / count, y / count, z / count), count);
-            snapshot = new Snapshot(gameTime, mean);
-            return mean;
+            Position position = new Position(count == 0 ? Vec3.ZERO : new Vec3(x / count, y / count, z / count), count);
+            snapshot = new Snapshot(gameTime, position);
+            return position;
         }
 
-        record Snapshot(long gameTime, Mean mean) {
+        record Snapshot(long gameTime, Position position) {
         }
     }
 }

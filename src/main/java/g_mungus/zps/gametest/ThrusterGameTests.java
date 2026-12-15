@@ -18,6 +18,11 @@ import g_mungus.zps.room.Room;
 import g_mungus.zps.room.RoomManager;
 import g_mungus.zps.world.AtmosphericComposition;
 import net.minecraft.commands.CommandSourceStack;
+import g_mungus.zps.block.gas.ThrusterColor;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -595,6 +600,97 @@ public class ThrusterGameTests {
         return physics.forces.isEmpty() ? Vec3.ZERO : physics.forces.get(0)[1];
     }
 
+    private static final BlockPos LEFT = new BlockPos(1, 2, 3);
+    private static final BlockPos RIGHT = new BlockPos(5, 2, 3);
+
+    /**
+     * Two thrusters pushing down, four blocks apart, on a fake grid whose centre of mass is two blocks above their
+     * middle and half a block towards {@code RIGHT}; steps both twice, so a group has seen both, and gives the
+     * torques of the second.
+     */
+    private static Vec3 pairTorque(GameTestHelper helper, ThrusterBlockEntity left, ThrusterBlockEntity right,
+                                   Object grid) {
+        Vec3 middle = Vec3.atCenterOf(helper.absolutePos(LEFT)).add(Vec3.atCenterOf(helper.absolutePos(RIGHT))).scale(0.5);
+        Vec3 centreOfMass = middle.add(0.5, 2, 0);
+        Vec3 torque = Vec3.ZERO;
+        for (int pass = 0; pass < 2; pass++) {
+            torque = Vec3.ZERO;
+            for (ThrusterBlockEntity thruster : List.of(left, right)) {
+                RecordingPhysics physics = new RecordingPhysics(centreOfMass, Vec3.ZERO, 1).onGrid(grid);
+                thruster.onGridPhysicsTick(physics);
+                for (Vec3 turn : physics.torques) {
+                    torque = torque.add(turn);
+                }
+            }
+        }
+        return torque;
+    }
+
+    private static void dye(GameTestHelper helper, BlockPos at, ThrusterColor color) {
+        helper.setBlock(at, helper.getBlockState(at).setValue(ThrusterBlock.COLOR, color));
+    }
+
+    /**
+     * A balanced pair the centre of mass sits a little off: undyed, each thruster is far off its own line and turns
+     * the grid, and the offset leaves a turn; dyed alike, they push from their middle, which is lined up, and do not.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void dyedPair_pushesFromItsMiddle(GameTestHelper helper) {
+        ThrusterBlockEntity left = placeThruster(helper, LEFT, Direction.UP, 15);
+        ThrusterBlockEntity right = placeThruster(helper, RIGHT, Direction.UP, 15);
+        feed(helper, LEFT, ModGases.STELLANE, MOLES);
+        feed(helper, RIGHT, ModGases.STELLANE, MOLES);
+        helper.runAfterDelay(BURN_TICKS, () -> {
+            Vec3 undyed = pairTorque(helper, left, right, "undyed-pair");
+            helper.assertTrue(undyed.length() > 1, "Undyed, the pair should turn the grid, turns " + undyed);
+            dye(helper, LEFT, ThrusterColor.RED);
+            dye(helper, RIGHT, ThrusterColor.RED);
+            Vec3 dyed = pairTorque(helper, left, right, "dyed-pair");
+            helper.assertTrue(dyed.lengthSqr() == 0, "Dyed alike, the pair should not turn the grid, turns " + dyed);
+            helper.succeed();
+        });
+    }
+
+    /** An idle member still holds its group's place, so its partner pushes from their middle alone. */
+    @GameTest(template = TEMPLATE)
+    public static void dyedPair_idleMemberKeepsThePlace(GameTestHelper helper) {
+        ThrusterBlockEntity left = placeThruster(helper, LEFT, Direction.UP, 15);
+        ThrusterBlockEntity right = placeThruster(helper, RIGHT, Direction.UP, 0);
+        feed(helper, LEFT, ModGases.STELLANE, MOLES);
+        helper.runAfterDelay(BURN_TICKS, () -> {
+            Vec3 alone = pairTorque(helper, left, right, "undyed-idle");
+            helper.assertTrue(alone.length() > 1, "Undyed, the firing thruster should turn the grid, turns " + alone);
+            dye(helper, LEFT, ThrusterColor.BLUE);
+            dye(helper, RIGHT, ThrusterColor.BLUE);
+            Vec3 grouped = pairTorque(helper, left, right, "dyed-idle");
+            helper.assertTrue(grouped.lengthSqr() == 0,
+                    "Dyed alike, the firing thruster should push from the pair's middle, turns " + grouped);
+            dye(helper, RIGHT, ThrusterColor.GREEN);
+            Vec3 split = pairTorque(helper, left, right, "dyed-idle");
+            helper.assertTrue(split.length() > 1, "In different colours they should not group, turns " + split);
+            helper.succeed();
+        });
+    }
+
+    /** A dye paints a thruster and is used up; an axe scrapes the dye back off. */
+    @GameTest(template = TEMPLATE)
+    public static void dyeAndAxe_paintAndScrape(GameTestHelper helper) {
+        placeThruster(helper, THRUSTER, Direction.UP, 0);
+        Player player = helper.makeMockPlayer();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RED_DYE, 2));
+        helper.useBlock(THRUSTER, player);
+        helper.assertTrue(helper.getBlockState(THRUSTER).getValue(ThrusterBlock.COLOR) == ThrusterColor.RED,
+                "A red dye should paint the thruster red");
+        helper.assertTrue(player.getMainHandItem().getCount() == 1, "Dyeing should use one dye");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+        helper.useBlock(THRUSTER, player);
+        helper.assertTrue(helper.getBlockState(THRUSTER).getValue(ThrusterBlock.COLOR) == ThrusterColor.NONE,
+                "An axe should scrape the dye off, the thruster is "
+                        + helper.getBlockState(THRUSTER).getValue(ThrusterBlock.COLOR));
+        helper.assertTrue(player.getMainHandItem().getDamageValue() == 1, "Scraping should wear the axe");
+        helper.succeed();
+    }
+
     /**
      * A thruster whose block is gone pushes nothing, though a grid mod may still step it: Sable keeps its own list of
      * what to step, which can outlive a block entity moved to another grid, and one that pushed on would turn its old
@@ -816,6 +912,8 @@ public class ThrusterGameTests {
         private final double scale;
         /** Turns the grid's axes into the world's. */
         private final Quaterniond rotation;
+        /** Which grid this stands for, so steps of one fake grid group dyed thrusters together. */
+        private Object gridId = "recording";
         final List<Vec3[]> forces = new ArrayList<>();
         final List<Vec3> torques = new ArrayList<>();
 
@@ -887,6 +985,16 @@ public class ThrusterGameTests {
         @Override
         public Vec3 toGridDirection(Vec3 direction) {
             return turn(rotation.conjugate(new Quaterniond()), direction);
+        }
+
+        RecordingPhysics onGrid(Object id) {
+            gridId = id;
+            return this;
+        }
+
+        @Override
+        public Object gridId() {
+            return gridId;
         }
 
         /** Turned about the centre of mass, which is where the grid is in the world. */

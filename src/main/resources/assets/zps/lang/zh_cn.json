@@ -571,7 +571,7 @@
     "block.zps.rolling_mill.zps_tooltip": "消耗FE以轧制金属。\n\n锭会被轧制为棒，粒会被轧制为线。",
     "block.zps.vaporizer.zps_tooltip": "消耗FE以加热，随后将物品汽化为气体。\n\n每个配方都有所需的最小温度，且会在运行配方时冷却机器。所得气体会暂存在内部的缓存中，可从上方抽出。",
     "block.zps.air_compressor.zps_tooltip": "消耗32 FE/t通过顶部风扇从环境中抽取气体。\n\n通入红石信号可关闭。",
-    "block.zps.thruster.zps_tooltip": "消耗[气体]来推动它所在的飞船。\n\n燃料属性参见JEI配方类别。\n\n通入红石信号来激活。",
+    "block.zps.thruster.zps_tooltip": "消耗[气体]来推动它所在的飞船。\n\n燃料属性参见JEI配方类别。\n\n通入红石信号来激活。\n\n染色可将推进器编组：同一飞船上颜色相同的推进器从它们的共同中心推进。用斧刮去染料。",
     "block.zps.vent.zps_tooltip": "向外界释放[气体管道]中的气体以避免压强过大。\n\n通入红石信号可封堵。\n\n[右击]开放的排气口可钻入管道。\n钻入内有高温或低温气体的管道很危险。",
     "block.zps.assembler.zps_tooltip": "消耗FE以在[5x5合成方格]中合成物品。\n\n合成时消耗16 FE/t，且仅会在有红石信号时运作。",
     "block.zps.impact_piston.zps_tooltip": "消耗FE以让沉重的衔铁撞击下方方块。\n\n升起衔铁时消耗64 FE/t，且仅会在有红石信号时运作。",

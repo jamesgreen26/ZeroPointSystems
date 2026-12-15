@@ -65,4 +65,7 @@ public interface GridPhysics {
 
     /** {@code position}, in the world, placed in the grid's block space. */
     Vec3 toGridPosition(Vec3 position);
+
+    /** Which grid this is, the same object or an equal one every step: a Sable sublevel's id, a ship's. */
+    Object gridId();
 }

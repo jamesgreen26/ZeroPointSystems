@@ -85,6 +85,11 @@ public final class VSGridPhysics implements GridPhysics {
     }
 
     @Override
+    public Object gridId() {
+        return ship.getId();
+    }
+
+    @Override
     public Vec3 toWorldPosition(Vec3 position) {
         return VectorConversionsMCKt.toMinecraft(ship.getTransform().getShipToWorld()
                 .transformPosition(VectorConversionsMCKt.toJOML(position)));

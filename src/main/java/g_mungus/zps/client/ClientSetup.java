@@ -1,5 +1,9 @@
 package g_mungus.zps.client;
 
+import g_mungus.zps.block.gas.ThrusterBlock;
+
+import net.minecraft.world.item.DyeColor;
+
 import g_mungus.zps.client.exhaust.ExhaustLayer;
 import g_mungus.zps.client.exhaust.ExhaustParticles;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
@@ -166,6 +170,15 @@ public class ClientSetup {
         event.register((state, level, pos, tintIndex) -> tintIndex == 0
                         ? BeamCollectorBlock.lampColor(state.getValue(BeamCollectorBlock.POWER)) : -1,
                 ModBlocks.BEAM_COLLECTOR.get());
+        // A dyed thruster's band sits on tint index 0, in its dye's colour.
+        event.register((state, level, pos, tintIndex) -> {
+            DyeColor dye = tintIndex == 0 ? state.getValue(ThrusterBlock.COLOR).dye() : null;
+            if (dye == null) {
+                return -1;
+            }
+            float[] rgb = dye.getTextureDiffuseColors();
+            return (int) (rgb[0] * 255) << 16 | (int) (rgb[1] * 255) << 8 | (int) (rgb[2] * 255);
+        }, ModBlocks.THRUSTER.get());
     }
 
     @SubscribeEvent

@@ -16,6 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -121,6 +122,12 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
 
     /** Ticks a grid's steps may skip, Valkyrien Skies' being out of step with ticks, before it counts as gone. */
     private static final int MISSED_STEP_TICKS = 2;
+    /**
+     * Game ticks a thruster may go without its server tick before its physics steps stop pushing. A grid mod keeps its
+     * own list of what to step, which can outlive the block entity: one left behind when blocks are moved to another
+     * grid, removed or no longer ticking, would otherwise push its old grid forever with the thrust it last had.
+     */
+    private static final int STALE_TICKS = 3;
 
     /** Thrust at a full throttle for the physics step, in the grid's own axes; zero with nothing to burn. */
     private volatile Vec3 fullThrust = Vec3.ZERO;
@@ -134,6 +141,8 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
     private volatile @Nullable Vec3 programDirection;
 
     private final PhysTickProgram program = new PhysTickProgram(this::onPhysTickProgramStopped);
+    /** The game time of the last server tick; see {@link #STALE_TICKS}. */
+    private volatile long lastServerTick = Long.MIN_VALUE;
     private final ThrottleSamples samples = new ThrottleSamples();
     /** The steps' average throttle and push direction the last tick that had any, and how many ticks ago that was. */
     private double sampledThrottle;
@@ -172,6 +181,7 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
             return;
         }
 
+        lastServerTick = level.getGameTime();
         redstoneThrottle = getBlockState().getValue(ThrusterBlock.POWER) / 15.0;
         Settled settled = settle();
         burnFuel(settled.throttle(), settled.direction());
@@ -431,6 +441,9 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
      */
     @Override
     public void onGridPhysicsTick(GridPhysics physics) {
+        if (!isLive()) {
+            return;
+        }
         // A step whose program runs no thrust goes by the signal.
         programThrottle = Double.NaN;
         programDirection = null;
@@ -454,6 +467,15 @@ public class ThrusterBlockEntity extends GasNodeBlockEntity implements PhysTickP
         if (turn.lengthSqr() > 0) {
             physics.applyTorque(turn);
         }
+    }
+
+    /**
+     * Whether this thruster is still in the world and ticking, so its physics steps may push: not removed, and
+     * ticked within {@link #STALE_TICKS}.
+     */
+    public boolean isLive() {
+        Level at = level;
+        return !isRemoved() && at != null && at.getGameTime() - lastServerTick <= STALE_TICKS;
     }
 
     /**

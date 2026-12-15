@@ -23,6 +23,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -548,6 +549,49 @@ public class ThrusterGameTests {
                 rotation);
         thruster.onGridPhysicsTick(physics);
         return physics.forces.isEmpty() ? Vec3.ZERO : physics.forces.getFirst()[1];
+    }
+
+    /**
+     * A thruster whose block is gone pushes nothing, though a grid mod may still step it: Sable keeps its own list of
+     * what to step, which can outlive a block entity moved to another grid, and one that pushed on would turn its old
+     * grid with the thrust it last had.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void removedThruster_pushesNothing(GameTestHelper helper) {
+        ThrusterBlockEntity thruster = placeThruster(helper, THRUSTER, Direction.UP, 15);
+        feed(helper, THRUSTER, ModGases.STELLANE, MOLES);
+        helper.runAfterDelay(BURN_TICKS, () -> {
+            helper.assertTrue(step(helper, thruster, Vec3.ZERO).lengthSqr() > 0, "A live thruster should push");
+            helper.setBlock(THRUSTER, Blocks.AIR);
+            helper.assertTrue(thruster.isRemoved(), "Breaking the block should remove its block entity");
+            Vec3 force = step(helper, thruster, Vec3.ZERO);
+            helper.assertTrue(force.lengthSqr() == 0, "A removed thruster should push nothing, pushes " + force);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A thruster left behind with no block under it, still in its chunk but no longer ticking, as blocks moved off a
+     * grid can leave one, stops pushing within a few ticks.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void orphanedThruster_stopsPushing(GameTestHelper helper) {
+        ThrusterBlockEntity thruster = placeThruster(helper, THRUSTER, Direction.UP, 15);
+        feed(helper, THRUSTER, ModGases.STELLANE, MOLES);
+        helper.runAfterDelay(BURN_TICKS, () -> {
+            helper.assertTrue(step(helper, thruster, Vec3.ZERO).lengthSqr() > 0, "A live thruster should push");
+            // Clear the block under the block entity without telling it, so it stays but stops ticking.
+            BlockPos at = helper.absolutePos(THRUSTER);
+            LevelChunk chunk = helper.getLevel().getChunkAt(at);
+            chunk.getSection(chunk.getSectionIndex(at.getY()))
+                    .setBlockState(at.getX() & 15, at.getY() & 15, at.getZ() & 15, Blocks.AIR.defaultBlockState());
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(!thruster.isRemoved(), "The orphan should still be in its chunk, not removed");
+                Vec3 force = step(helper, thruster, Vec3.ZERO);
+                helper.assertTrue(force.lengthSqr() == 0, "An orphaned thruster should push nothing, pushes " + force);
+                helper.succeed();
+            });
+        });
     }
 
     /** {@code thrust} in a program stands in for the signal: half pushes half, and the next tick burns half. */

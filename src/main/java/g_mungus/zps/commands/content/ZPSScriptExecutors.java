@@ -115,5 +115,11 @@ public class ZPSScriptExecutors {
         event.registerPhysTickExecutor(ZPSNodes.executor("thrust_vec", ZPSScriptTypes.VEC_DIR,
                 PhysTickCommand::thrustVec)
                 .withApplicability(BlockApplicability.of("zps:thruster")));
+
+        // Turns the ship with a Gyroscope for the physics step it runs in, about a vector in the ship's own axes, its
+        // length the share of the Gyroscope's set maximum torque; in place of its redstone.
+        event.registerPhysTickExecutor(ZPSNodes.executor("torque", ZPSScriptTypes.VEC_DIR,
+                PhysTickCommand::torque)
+                .withApplicability(BlockApplicability.of("zps:gyroscope")));
     }
 }

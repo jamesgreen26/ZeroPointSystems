@@ -194,6 +194,11 @@ public class ModBlockEntities {
                     () -> BlockEntityType.Builder.of(ImpactPistonBlockEntity::new,
                             ModBlocks.IMPACT_PISTON.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GyroscopeBlockEntity>> GYROSCOPE =
+            BLOCK_ENTITIES.register("gyroscope",
+                    () -> BlockEntityType.Builder.of(GyroscopeBlockEntity::new,
+                            ModBlocks.GYROSCOPE.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ThrusterBlockEntity>> THRUSTER =
             BLOCK_ENTITIES.register("thruster",
                     () -> BlockEntityType.Builder.of(ThrusterBlockEntity::new,

@@ -1,0 +1,105 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "zps:block/gyroscope"
+      }
+    },
+    {
+      "when": {
+        "input_down": "first"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_down_1"
+      }
+    },
+    {
+      "when": {
+        "input_down": "second"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_down_2"
+      }
+    },
+    {
+      "when": {
+        "input_up": "first"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_up_1"
+      }
+    },
+    {
+      "when": {
+        "input_up": "second"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_up_2"
+      }
+    },
+    {
+      "when": {
+        "input_north": "first"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_north_1"
+      }
+    },
+    {
+      "when": {
+        "input_north": "second"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_north_2"
+      }
+    },
+    {
+      "when": {
+        "input_south": "first"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_south_1"
+      }
+    },
+    {
+      "when": {
+        "input_south": "second"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_south_2"
+      }
+    },
+    {
+      "when": {
+        "input_west": "first"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_west_1"
+      }
+    },
+    {
+      "when": {
+        "input_west": "second"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_west_2"
+      }
+    },
+    {
+      "when": {
+        "input_east": "first"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_east_1"
+      }
+    },
+    {
+      "when": {
+        "input_east": "second"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_east_2"
+      }
+    }
+  ]
+}

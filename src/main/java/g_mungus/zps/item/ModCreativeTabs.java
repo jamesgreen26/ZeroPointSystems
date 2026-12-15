@@ -90,6 +90,7 @@ public class ModCreativeTabs {
 
                         BEAM_COLLECTOR,
                         THRUSTER,
+                        GYROSCOPE,
                         LAUNCH_PLATFORM,
 
                         SUSPICIOUS_RED_SAND,

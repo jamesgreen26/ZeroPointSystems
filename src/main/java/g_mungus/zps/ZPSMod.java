@@ -6,6 +6,7 @@ import g_mungus.zps.block.PowderSnowCauldronScoop;
 import g_mungus.zps.blockentity.AssemblerBlockEntity;
 import g_mungus.zps.blockentity.CoalBurnerBlockEntity;
 import g_mungus.zps.blockentity.CreativePowerCellBlockEntity;
+import g_mungus.zps.blockentity.GyroscopeBlockEntity;
 import g_mungus.zps.blockentity.ImpactPistonBlockEntity;
 import g_mungus.zps.blockentity.ModBlockEntities;
 import g_mungus.zps.blockentity.PowerCellBlockEntity;
@@ -214,6 +215,7 @@ public final class ZPSMod {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.AIR_COMPRESSOR.get(), AirCompressorBlockEntity::getEnergyStorage);
         // The Impact Piston has no inventory: energy only.
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.IMPACT_PISTON.get(), ImpactPistonBlockEntity::getEnergyStorage);
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.GYROSCOPE.get(), GyroscopeBlockEntity::getEnergyStorage);
         // The Heat Exchanger only exposes FE on its outer face; the block entity checks the side.
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.HEAT_EXCHANGER.get(), HeatExchangerBlockEntity::getEnergyStorage);
         event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, ignored) -> new PoweredToolItem.StackEnergyStorage(stack),

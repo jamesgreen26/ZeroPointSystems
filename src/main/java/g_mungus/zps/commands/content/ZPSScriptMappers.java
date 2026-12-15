@@ -2,6 +2,7 @@ package g_mungus.zps.commands.content;
 
 import g_mungus.munguscript.language.builtin.BuiltInTypes;
 import g_mungus.munguscript.language.node.ScriptNode;
+import g_mungus.munguscript.language.type.ScriptType;
 import g_mungus.zps.ZPSMod;
 import g_mungus.zps.commands.api.RegisterScriptCommandsEvent;
 import g_mungus.zps.commands.api.ZPSNodes;
@@ -111,17 +112,28 @@ public class ZPSScriptMappers {
                 (text, context) -> Double.parseDouble(text)));
         safe.accept(ZPSNodes.mapper("as_boolean", BuiltInTypes.STRING, BuiltInTypes.BOOLEAN,
                 (text, context) -> parseBoolean(text)));
+        // Read back the "x y z" form as_string writes, by the type's own reading of it
         safe.accept(ZPSNodes.mapper("as_block_pos", BuiltInTypes.STRING, ZPSScriptTypes.BLOCK_POS,
-                (text, context) -> {
-                    String[] parts = text.split(" ");
-                    return new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
-                }));
+                (text, context) -> parse(ZPSScriptTypes.BLOCK_POS, text)));
+        safe.accept(ZPSNodes.mapper("as_vec_pos", BuiltInTypes.STRING, ZPSScriptTypes.VEC_POS,
+                (text, context) -> parse(ZPSScriptTypes.VEC_POS, text)));
+        safe.accept(ZPSNodes.mapper("as_vec_dir", BuiltInTypes.STRING, ZPSScriptTypes.VEC_DIR,
+                (text, context) -> parse(ZPSScriptTypes.VEC_DIR, text)));
+        safe.accept(ZPSNodes.mapper("as_vec_box", BuiltInTypes.STRING, ZPSScriptTypes.VEC_BOX,
+                (text, context) -> parse(ZPSScriptTypes.VEC_BOX, text)));
         safe.accept(ZPSNodes.mapper("as_dimension", BuiltInTypes.STRING, ZPSScriptTypes.DIMENSION,
                 (text, context) -> text));
 
         // Writing a character by its code, such as one pixel of a text display's video
         safe.accept(ZPSNodes.mapper("as_char", BuiltInTypes.INT, BuiltInTypes.STRING,
                 (code, context) -> charOf(code)));
+    }
+
+    /** {@code text} read as {@code type} writes itself out, the form its {@code as_string} gives. */
+    private static <T> T parse(ScriptType<T> type, String text) {
+        return type.literal()
+                .orElseThrow(() -> new IllegalStateException(type + " cannot be read from text"))
+                .parse(text);
     }
 
     /** A block that is {@code state}, as a block predicate tests one, with no world behind it. */

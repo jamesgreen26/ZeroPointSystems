@@ -1245,6 +1245,32 @@ public class ScriptCommandGameTests {
         helper.succeed();
     }
 
+    /**
+     * Each vector written out with {@code as_string} reads back with its {@code as_*} mapper: a direction three
+     * east, a position ten east, and a size two wide.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void zpsScript_vectorsRoundTripThroughText(GameTestHelper helper) {
+        BlockPos absPos = prepareCommandTarget(helper);
+        String target = formatCommandDouble(absPos.getX() + 10.5) + " " + formatCommandDouble(absPos.getY() + 0.5)
+                + " " + formatCommandDouble(absPos.getZ() + 0.5);
+        String east = "pos center direction_to " + target;
+        String[][] cases = {
+                {east + " scale 3 as_string as_vec_dir length * 4 rounded_down", "12"},
+                {"pos center as_string as_vec_pos distance_to " + target + " rounded_down", "10"},
+                {east + " scale 2 as_string as_vec_box x * 5 rounded_down", "10"},
+        };
+        for (String[] check : cases) {
+            int result = runScriptCommand(helper, absPos, "set_redstone value_of(" + check[0] + ")");
+            if (result != 1) {
+                helper.fail("zps_script " + check[0] + " returned " + result + " instead of 1");
+                return;
+            }
+            assertStoredRedstone(helper, absPos, Integer.parseInt(check[1]), "zps_script " + check[0]);
+        }
+        helper.succeed();
+    }
+
     /** {@code add} sums two directions: east plus up is the square root of two long. */
     @GameTest(template = TEMPLATE)
     public static void zpsScript_addVecDir_sumsTheVectors(GameTestHelper helper) {

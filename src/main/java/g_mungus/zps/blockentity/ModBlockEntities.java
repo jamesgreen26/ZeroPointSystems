@@ -59,6 +59,11 @@ public class ModBlockEntities {
             () -> BlockEntityType.Builder.of(HeatExchangerBlockEntity::new,
                 ModBlocks.HEAT_EXCHANGER.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DenseCableCompressorBlockEntity>> DENSE_CABLE_COMPRESSOR =
+        BLOCK_ENTITIES.register("dense_cable_compressor",
+            () -> BlockEntityType.Builder.of(DenseCableCompressorBlockEntity::new,
+                ModBlocks.DENSE_CABLE_COMPRESSOR.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RedstoneConverterBlockEntity>> REDSTONE_CONVERTER =
         BLOCK_ENTITIES.register("redstone_converter",
             () -> BlockEntityType.Builder.of(RedstoneConverterBlockEntity::new, 

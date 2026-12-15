@@ -37,7 +37,18 @@ public interface CableNetworkComponent {
     void updateConnections(BlockState state, Level level, BlockPos pos);
 
     default void updateNetwork(BlockPos pos, Level level) {
-        for (int initialChannel = Channels.getInitialChannel(getTotalChannelCount()); initialChannel <= Channels.getFinalChannel(getTotalChannelCount()); initialChannel++) {
+        int first = Channels.getInitialChannel(getTotalChannelCount());
+        int last = Channels.getFinalChannel(getTotalChannelCount());
+        int[] channels = new int[last - first + 1];
+        for (int i = 0; i < channels.length; i++) {
+            channels[i] = first + i;
+        }
+        updateNetworkChannels(pos, level, channels);
+    }
+
+    /** Traces the network out from this block on each of {@code channels} and tells every terminal found. */
+    default void updateNetworkChannels(BlockPos pos, Level level, int... channels) {
+        for (int initialChannel : channels) {
             Queue<NetworkNode> toCheck = new ArrayDeque<>();
             Set<NetworkNode> checked = new HashSet<>();
             List<NetworkNode> terminals = new ArrayList<>();

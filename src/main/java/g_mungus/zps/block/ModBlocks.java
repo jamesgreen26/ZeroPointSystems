@@ -82,6 +82,13 @@ public class ModBlocks {
                     .noOcclusion()
             ));
 
+    public static final DeferredBlock<Block> DENSE_CABLE_COMPRESSOR = BLOCKS.register("dense_cable_compressor",
+            () -> new DenseCableCompressorBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
+                    .strength(2.5f)
+                    .requiresCorrectToolForDrops()
+                    .noOcclusion()
+            ));
+
     public static final DeferredBlock<Block> STEPUP_TRANSFORMER = BLOCKS.register("stepup_transformer",
             () -> new StepupTransformerBlock(cableProperties(2.0f)));
 

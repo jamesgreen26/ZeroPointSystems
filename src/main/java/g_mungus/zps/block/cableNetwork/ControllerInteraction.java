@@ -26,7 +26,8 @@ public final class ControllerInteraction {
 
     static InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
         ItemStack itemInHand = player.getItemInHand(hand);
-        if (itemInHand.is(ModBlocks.DENSE_CABLES.get().asItem()) || itemInHand.is(ModBlocks.DENSE_CABLE_SEPARATOR.get().asItem())) {
+        if (itemInHand.is(ModBlocks.DENSE_CABLES.get().asItem()) || itemInHand.is(ModBlocks.DENSE_CABLE_SEPARATOR.get().asItem())
+                || itemInHand.is(ModBlocks.DENSE_CABLE_COMPRESSOR.get().asItem())) {
             return InteractionResult.PASS;
         }
         if (!(level.getBlockEntity(pos) instanceof ControllerBlockEntity<?> controller)) {

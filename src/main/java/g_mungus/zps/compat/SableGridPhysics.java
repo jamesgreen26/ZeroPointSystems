@@ -94,6 +94,11 @@ public final class SableGridPhysics implements GridPhysics {
     }
 
     @Override
+    public Object gridId() {
+        return subLevel.getUniqueId();
+    }
+
+    @Override
     public Vec3 toWorldPosition(Vec3 position) {
         return subLevel.logicalPose().transformPosition(position);
     }

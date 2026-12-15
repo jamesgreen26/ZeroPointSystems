@@ -6,7 +6,30 @@ import g_mungus.zps.blockentity.ModBlockEntities;
 import g_mungus.zps.blockentity.gas.ThrusterBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import g_mungus.zps.blockentity.gas.ThrusterGroups;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.DyeColor;
+import g_mungus.zps.compat.Compat;
+import g_mungus.zps.compat.GridSpace;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.stats.Stats;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -20,6 +43,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -48,6 +72,8 @@ public class ThrusterBlock extends GasNodeBlock implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     /** The throttle: the strongest redstone signal reaching the block. */
     public static final IntegerProperty POWER = BlockStateProperties.POWER;
+    /** The dye it wears; thrusters of one colour on one ship push as one ({@link ThrusterGroups}). */
+    public static final EnumProperty<ThrusterColor> COLOR = EnumProperty.create("color", ThrusterColor.class);
 
     private static final double RADIUS = 0.125;
     private static final double HALF_LENGTH = 0.25;
@@ -87,13 +113,14 @@ public class ThrusterBlock extends GasNodeBlock implements EntityBlock {
         super(properties);
         registerDefaultState(stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
-                .setValue(POWER, 0));
+                .setValue(POWER, 0)
+                .setValue(COLOR, ThrusterColor.NONE));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.@NotNull Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(FACING, POWER);
+        builder.add(FACING, POWER, COLOR);
     }
 
     @Override
@@ -120,6 +147,90 @@ public class ThrusterBlock extends GasNodeBlock implements EntityBlock {
         if (power != state.getValue(POWER)) {
             level.setBlock(pos, state.setValue(POWER, power), Block.UPDATE_ALL);
         }
+    }
+
+    // --- dye --------------------------------------------------------------------------------
+
+    /** A dye paints the thruster its colour, joining it to that colour's group on its ship. */
+    @Override
+    protected @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state,
+                                                       @NotNull Level level, @NotNull BlockPos pos,
+                                                       @NotNull Player player, @NotNull InteractionHand hand,
+                                                       @NotNull BlockHitResult hit) {
+        if (stack.canPerformAction(ItemAbilities.AXE_SCRAPE) && state.getValue(COLOR) != ThrusterColor.NONE) {
+            if (!level.isClientSide()) {
+                scrape(stack, state, level, pos, player, hand);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+        }
+        if (!(stack.getItem() instanceof DyeItem dye)) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        }
+        ThrusterColor color = ThrusterColor.of(dye.getDyeColor());
+        if (color == null || state.getValue(COLOR) == color) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!level.isClientSide()) {
+            level.setBlock(pos, state.setValue(COLOR, color), Block.UPDATE_ALL);
+            level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+            stack.consume(1, player);
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    /**
+     * An axe in hand scrapes the dye off as it would copper's oxidation, but the flakes are paint in the dye's
+     * colour rather than copper's particles.
+     */
+    private static void scrape(ItemStack axe, BlockState state, Level level, BlockPos pos, Player player,
+                               InteractionHand hand) {
+        BlockState scraped = state.setValue(COLOR, ThrusterColor.NONE);
+        level.setBlock(pos, scraped, Block.UPDATE_ALL_IMMEDIATE);
+        level.playSound(null, pos, SoundEvents.AXE_SCRAPE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, scraped));
+        DyeColor dye = state.getValue(COLOR).dye();
+        if (dye != null && level instanceof ServerLevel server) {
+            paintFlakes(server, pos, state.getValue(FACING), dye);
+        }
+        player.awardStat(Stats.ITEM_USED.get(axe.getItem()));
+        axe.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+    }
+
+    /** Flakes of paint off the band, all round the body at mid-length, placed in the world if on a ship. */
+    private static void paintFlakes(ServerLevel level, BlockPos pos, Direction facing, DyeColor dye) {
+        int rgb = dye.getTextureDiffuseColor();
+        DustParticleOptions flake = new DustParticleOptions(
+                new Vector3f((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f), 0.8F);
+        GridSpace grid = Compat.gridOf(level, pos);
+        Vec3 centre = Vec3.atCenterOf(pos);
+        Vec3 along = Vec3.atLowerCornerOf(facing.getNormal());
+        RandomSource random = level.getRandom();
+        for (Direction side : Direction.values()) {
+            if (side.getAxis() == facing.getAxis()) {
+                continue;
+            }
+            Vec3 out = Vec3.atLowerCornerOf(side.getNormal());
+            Vec3 across = out.cross(along);
+            for (int i = 0; i < 4; i++) {
+                Vec3 at = centre.add(out.scale(0.53))
+                        .add(across.scale(random.nextDouble() * 0.9 - 0.45))
+                        .add(along.scale(random.nextDouble() * 0.12 - 0.06));
+                if (grid != null) {
+                    at = grid.toWorld(at);
+                }
+                level.sendParticles(flake, at.x, at.y, at.z, 1, 0.02, 0.02, 0.02, 0);
+            }
+        }
+    }
+
+    /** An axe scrapes the dye off, as it does copper's oxidation, and the thruster leaves its group. */
+    @Override
+    public @Nullable BlockState getToolModifiedState(@NotNull BlockState state, @NotNull UseOnContext context,
+                                                     @NotNull ItemAbility itemAbility, boolean simulate) {
+        if (itemAbility == ItemAbilities.AXE_SCRAPE && state.getValue(COLOR) != ThrusterColor.NONE) {
+            return state.setValue(COLOR, ThrusterColor.NONE);
+        }
+        return super.getToolModifiedState(state, context, itemAbility, simulate);
     }
 
     // --- gas network ------------------------------------------------------------------------

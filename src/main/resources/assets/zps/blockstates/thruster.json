@@ -1,10 +1,124 @@
 {
-  "variants": {
-    "facing=north": { "model": "zps:block/thruster_body", "y": 180 },
-    "facing=east": { "model": "zps:block/thruster_body", "y": 270 },
-    "facing=south": { "model": "zps:block/thruster_body" },
-    "facing=west": { "model": "zps:block/thruster_body", "y": 90 },
-    "facing=down": {"model": "zps:block/thruster_body", "x": 270, "y":  180},
-    "facing=up": {"model": "zps:block/thruster_body", "x": 90}
-  }
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "color": "none"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "color": "white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black|maroon|rose|coral|ginger|tan|beige|amber|olive|forest|verdant|teal|mint|aqua|slate|navy|indigo"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body_dyed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "color": "none"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "color": "white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black|maroon|rose|coral|ginger|tan|beige|amber|olive|forest|verdant|teal|mint|aqua|slate|navy|indigo"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body_dyed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "color": "none"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "color": "white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black|maroon|rose|coral|ginger|tan|beige|amber|olive|forest|verdant|teal|mint|aqua|slate|navy|indigo"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body_dyed"
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "color": "none"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "color": "white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black|maroon|rose|coral|ginger|tan|beige|amber|olive|forest|verdant|teal|mint|aqua|slate|navy|indigo"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body_dyed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "color": "none"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "color": "white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black|maroon|rose|coral|ginger|tan|beige|amber|olive|forest|verdant|teal|mint|aqua|slate|navy|indigo"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body_dyed",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "color": "none"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "color": "white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black|maroon|rose|coral|ginger|tan|beige|amber|olive|forest|verdant|teal|mint|aqua|slate|navy|indigo"
+      },
+      "apply": {
+        "model": "zps:block/thruster_body_dyed",
+        "x": 90
+      }
+    }
+  ]
 }

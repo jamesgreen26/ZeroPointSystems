@@ -155,6 +155,25 @@ if gauge_value > 8000000 set_redstone 15 else set_redstone 0
 
 ---
 
+## 陀螺仪
+
+下方获取器需要目标方块为`陀螺仪`。
+
+| 获取器 | 输出 | 描述 |
+| ------ | ---- | ---- |
+| `gyro_in_1` … `gyro_in_4` | Int | 输入组1的致密线缆通道1至4上的信号，范围为0至15。每个通道读取该组各面中最强的信号。 |
+| `gyro_in_5` … `gyro_in_8` | Int | 输入组2的通道1至4，同上。 |
+
+这些获取器也可在`on_phys_tick`中运行。
+
+例如：
+
+```
+if gyro_in_1 > 0 set_redstone 15 else set_redstone 0
+```
+
+---
+
 ## 额外获取器
 
 - [Sable](sable.md)：`sublevel`

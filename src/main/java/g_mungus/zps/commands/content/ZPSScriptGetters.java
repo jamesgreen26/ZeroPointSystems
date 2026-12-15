@@ -2,7 +2,10 @@ package g_mungus.zps.commands.content;
 
 import g_mungus.munguscript.language.builtin.BuiltInTypes;
 import g_mungus.zps.ZPSMod;
+import g_mungus.zps.block.GyroscopeInput;
+import g_mungus.zps.block.cableNetwork.core.Channels;
 import g_mungus.zps.blockentity.CreativePowerCellBlockEntity;
+import g_mungus.zps.blockentity.GyroscopeBlockEntity;
 import g_mungus.zps.blockentity.PowerCellBlockEntity;
 import g_mungus.zps.blockentity.RoboticArmBlockEntity;
 import g_mungus.zps.blockentity.gas.GasGaugeBlockEntity;
@@ -124,6 +127,19 @@ public class ZPSScriptGetters {
 
         event.register(ZPSNodes.getter("reactor_output", BuiltInTypes.INT,
                 context -> reactorOutput(context.level(), context.pos())).withApplicability(reactorWalls));
+
+        // What each of a Gyroscope's eight channels carries, 0 to 15: gyro_in_1 to 4 are input set 1's channels,
+        // gyro_in_5 to 8 set 2's. Read off the block entity alone, so they run inside on_phys_tick too.
+        BlockApplicability gyroscope = BlockApplicability.of("zps:gyroscope");
+        int channel = 1;
+        for (GyroscopeInput set : GyroscopeInput.SETS) {
+            for (int quad = Channels.QUAD_1; quad <= Channels.QUAD_4; quad++, channel++) {
+                int q = quad;
+                event.registerPhysTickSafe(ZPSNodes.getter("gyro_in_" + channel, BuiltInTypes.INT,
+                        context -> context.blockEntity() instanceof GyroscopeBlockEntity gyro ? gyro.signal(set, q) : 0)
+                        .withApplicability(gyroscope));
+            }
+        }
     }
 
     /**

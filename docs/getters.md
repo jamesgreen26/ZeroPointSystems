@@ -155,6 +155,25 @@ if gauge_value > 8000000 set_redstone 15 else set_redstone 0
 
 ---
 
+## Gyroscope
+
+The following getters require the target block to be a `Gyroscope`.
+
+| Getter | Output | Description |
+|--------|--------|-------------|
+| `gyro_in_1` … `gyro_in_4` | Int | The signal on input set 1's dense cable channels 1 to 4, from 0 to 15. Each channel reads the strongest of the faces in the set. |
+| `gyro_in_5` … `gyro_in_8` | Int | The same for input set 2's channels 1 to 4. |
+
+These getters can also run inside `on_phys_tick`.
+
+Examples:
+
+```
+if gyro_in_1 > 0 set_redstone 15 else set_redstone 0
+```
+
+---
+
 ## Additional Getters
 
 - [Sable](sable.md) — `sublevel`

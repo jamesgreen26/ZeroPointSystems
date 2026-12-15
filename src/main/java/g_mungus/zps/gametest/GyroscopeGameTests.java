@@ -9,6 +9,8 @@ import g_mungus.zps.block.cableNetwork.DenseCableSeparatorBlock;
 import g_mungus.zps.block.cableNetwork.TransformerBlock;
 import g_mungus.zps.block.cableNetwork.core.Channels;
 import g_mungus.zps.blockentity.GyroscopeBlockEntity;
+import g_mungus.munguscript.language.builtin.BuiltInTypes;
+import g_mungus.zps.commands.api_impl.ZPSScripts;
 import g_mungus.zps.compat.GridPhysics;
 import g_mungus.zps.config.ZPSConfig;
 import net.minecraft.commands.CommandSourceStack;
@@ -124,6 +126,33 @@ public class GyroscopeGameTests {
                             + expected + ", asks for " + torque);
             helper.succeed();
         });
+    }
+
+    /** gyro_in_1 to 4 read input set 1's channels and gyro_in_5 to 8 set 2's, each its strongest face. */
+    @GameTest(template = TEMPLATE)
+    public static void gyroscope_inputGettersReadEachChannel(GameTestHelper helper) {
+        placeGyroscope(helper);
+        helper.setBlock(GYROSCOPE, helper.getBlockState(GYROSCOPE)
+                .setValue(GyroscopeBlock.INPUTS.get(Direction.NORTH), GyroscopeInput.FIRST)
+                .setValue(GyroscopeBlock.INPUTS.get(Direction.SOUTH), GyroscopeInput.FIRST)
+                .setValue(GyroscopeBlock.INPUTS.get(Direction.EAST), GyroscopeInput.SECOND));
+        GyroscopeBlockEntity gyroscope = gyroscopeAt(helper);
+        gyroscope.receiveSignal(5, Channels.faceQuad(Direction.NORTH, Channels.QUAD_1));
+        gyroscope.receiveSignal(12, Channels.faceQuad(Direction.SOUTH, Channels.QUAD_1));
+        gyroscope.receiveSignal(7, Channels.faceQuad(Direction.NORTH, Channels.QUAD_3));
+        gyroscope.receiveSignal(3, Channels.faceQuad(Direction.EAST, Channels.QUAD_2));
+        gyroscope.receiveSignal(15, Channels.faceQuad(Direction.EAST, Channels.QUAD_4));
+        // A face with no input is not heard.
+        gyroscope.receiveSignal(9, Channels.faceQuad(Direction.WEST, Channels.QUAD_2));
+        int[] expected = {12, 0, 7, 0, 0, 3, 0, 15};
+        BlockPos target = helper.absolutePos(GYROSCOPE);
+        for (int i = 0; i < expected.length; i++) {
+            String getter = "gyro_in_" + (i + 1);
+            Integer read = ZPSScripts.get().evaluate(getter, BuiltInTypes.INT, source(helper), target);
+            helper.assertTrue(read != null && read == expected[i],
+                    getter + " should read " + expected[i] + ", reads " + read);
+        }
+        helper.succeed();
     }
 
     /**

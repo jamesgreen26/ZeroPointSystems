@@ -1,5 +1,13 @@
 package g_mungus.zps.gametest;
 
+import java.util.Map;
+
+import java.util.List;
+
+import java.util.ArrayList;
+
+import g_mungus.zps.block.cableNetwork.DenseCableCompressorBlock;
+
 import g_mungus.zps.ZPSMod;
 import g_mungus.zps.block.ModBlocks;
 import g_mungus.zps.block.cableNetwork.DenseCableSeparatorBlock;
@@ -682,5 +690,123 @@ public class CableNetworkGameTests {
             int supplied = suppliedSignal(helper, converterPos);
             helper.assertTrue(supplied == 15, "A lever should give the converter 15, gives " + supplied);
         });
+    }
+
+    // -------------------------------------------------------------------------
+    // Dense cable compressor: four dense channels as bits of one cable signal
+    // -------------------------------------------------------------------------
+
+    private static final BlockPos SEPARATOR = new BlockPos(3, 1, 3);
+    private static final BlockPos COMPRESSOR = new BlockPos(3, 2, 3);
+    private static final BlockPos COMPRESSOR_BACK = new BlockPos(3, 3, 3);
+    /** The separator's four single sides, a converter on each facing away, and a lever in front of each. */
+    private static final List<Direction> SIDES = List.of(Direction.NORTH, Direction.SOUTH, Direction.EAST,
+            Direction.WEST);
+
+    /**
+     * A separator facing up with a compressor on it, dense side down, and a converter on each of the separator's
+     * single sides. Gives the side converters.
+     */
+    private static List<RedstoneConverterBlockEntity> buildCompressorRig(GameTestHelper helper) {
+        helper.setBlock(SEPARATOR, ModBlocks.DENSE_CABLE_SEPARATOR.get().defaultBlockState()
+                .setValue(DenseCableSeparatorBlock.FACING, Direction.UP));
+        helper.setBlock(COMPRESSOR, ModBlocks.DENSE_CABLE_COMPRESSOR.get().defaultBlockState()
+                .setValue(DenseCableCompressorBlock.FACING, Direction.DOWN));
+        List<RedstoneConverterBlockEntity> converters = new ArrayList<>();
+        for (Direction side : SIDES) {
+            BlockPos at = SEPARATOR.relative(side);
+            helper.setBlock(at, converterFacing(side));
+            converters.add(converterAt(helper, at));
+        }
+        return converters;
+    }
+
+    private static RedstoneConverterBlockEntity converterAt(GameTestHelper helper, BlockPos pos) {
+        if (!(helper.getBlockEntity(pos) instanceof RedstoneConverterBlockEntity converter)) {
+            helper.fail("No converter at " + pos);
+            throw new IllegalStateException();
+        }
+        return converter;
+    }
+
+    /** A lever on the front of the side converter towards {@code side}, on or off. */
+    private static void sideLever(GameTestHelper helper, Direction side, boolean on) {
+        helper.setBlock(SEPARATOR.relative(side, 2), Blocks.LEVER.defaultBlockState()
+                .setValue(LeverBlock.FACE, AttachFace.WALL)
+                .setValue(LeverBlock.FACING, side)
+                .setValue(LeverBlock.POWERED, on));
+    }
+
+    /** Each dense channel alone is one bit of the back's signal, every bit once; all four on read 15. */
+    @GameTest(template = TEMPLATE)
+    public static void compressor_packsChannelsIntoBits(GameTestHelper helper) {
+        buildCompressorRig(helper);
+        helper.setBlock(COMPRESSOR_BACK, converterFacing(Direction.UP));
+        RedstoneConverterBlockEntity back = converterAt(helper, COMPRESSOR_BACK);
+        int seen = 0;
+        for (Direction side : SIDES) {
+            sideLever(helper, side, true);
+            int value = back.getCurrentSignal();
+            helper.assertTrue(Integer.bitCount(value) == 1,
+                    "The " + side + " channel alone should be one bit, reads " + value);
+            seen |= value;
+            sideLever(helper, side, false);
+            helper.assertTrue(back.getCurrentSignal() == 0, "With it off again the back should read 0, reads "
+                    + back.getCurrentSignal());
+        }
+        helper.assertTrue(seen == 15, "The four channels should be the four bits, between them " + seen);
+        for (Direction side : SIDES) {
+            sideLever(helper, side, true);
+        }
+        helper.assertTrue(back.getCurrentSignal() == 15, "All four on should read 15, reads " + back.getCurrentSignal());
+        helper.succeed();
+    }
+
+    /**
+     * Every value on the back sets each dense channel to 15 or 0 by its bit, each channel one bit; back at 0, they
+     * all go off, nothing held on by what the compressor sends the other way.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void compressor_unpacksBitsIntoChannels(GameTestHelper helper) {
+        List<RedstoneConverterBlockEntity> converters = buildCompressorRig(helper);
+        helper.setBlock(COMPRESSOR_BACK, ModBlocks.GRADUATED_LEVER.get().defaultBlockState()
+                .setValue(PanelBlock.FACE, AttachFace.FLOOR));
+        ServerLevel level = helper.getLevel();
+        BlockPos leverAbs = helper.absolutePos(COMPRESSOR_BACK);
+        int[] bits = new int[converters.size()];
+        for (int value = 0; value <= 15; value++) {
+            level.setBlock(leverAbs, level.getBlockState(leverAbs).setValue(GraduatedLeverBlock.POWER, value), 3);
+            if (!(level.getBlockEntity(leverAbs) instanceof GraduatedLeverBlockEntity lever)) {
+                helper.fail("No graduated lever on the compressor's back");
+                return;
+            }
+            lever.updateSignal(level, Channels.MAIN);
+            int lit = 0;
+            for (int i = 0; i < converters.size(); i++) {
+                int got = converters.get(i).getCurrentSignal();
+                helper.assertTrue(got == 0 || got == 15, "A channel should be 0 or 15, side " + i + " reads " + got);
+                if (got == 15) {
+                    lit |= 1 << i;
+                    if (Integer.bitCount(value) == 1) {
+                        bits[i] = value;
+                    }
+                }
+            }
+            helper.assertTrue(Integer.bitCount(lit) == Integer.bitCount(value),
+                    "Back at " + value + " should light " + Integer.bitCount(value) + " channels, lights " + lit);
+        }
+        int all = 0;
+        for (int bit : bits) {
+            helper.assertTrue(Integer.bitCount(bit) == 1, "Each channel should carry one bit, one carries " + bit);
+            all |= bit;
+        }
+        helper.assertTrue(all == 15, "The channels should carry the four bits, between them " + all);
+        level.setBlock(leverAbs, level.getBlockState(leverAbs).setValue(GraduatedLeverBlock.POWER, 0), 3);
+        ((GraduatedLeverBlockEntity) level.getBlockEntity(leverAbs)).updateSignal(level, Channels.MAIN);
+        for (int i = 0; i < converters.size(); i++) {
+            helper.assertTrue(converters.get(i).getCurrentSignal() == 0,
+                    "Back at 0, side " + i + " should go off, reads " + converters.get(i).getCurrentSignal());
+        }
+        helper.succeed();
     }
 }

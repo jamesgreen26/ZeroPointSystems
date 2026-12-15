@@ -28,6 +28,8 @@ public class ModItems {
 
     public static final RegistryObject<Item> DENSE_CABLE_SEPARATOR = ITEMS.register("dense_cable_separator",
             () -> new BlockItem(ModBlocks.DENSE_CABLE_SEPARATOR.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DENSE_CABLE_COMPRESSOR = ITEMS.register("dense_cable_compressor",
+            () -> new BlockItem(ModBlocks.DENSE_CABLE_COMPRESSOR.get(), new Item.Properties()));
 
     public static final RegistryObject<Item> CABLE_INSULATION = ITEMS.register("cable_insulation",
             () -> new BlockItem(ModBlocks.CABLE_INSULATION.get(), new Item.Properties()));

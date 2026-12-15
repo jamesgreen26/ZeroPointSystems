@@ -48,6 +48,7 @@ public class ZPSPonderTags {
                 .add(CABLE.getId())
                 .add(DENSE_CABLES.getId())
                 .add(DENSE_CABLE_SEPARATOR.getId())
+                .add(DENSE_CABLE_COMPRESSOR.getId())
                 .add(STEPUP_TRANSFORMER.getId())
                 .add(STEPDOWN_TRANSFORMER.getId())
                 .add(REDSTONE_CONVERTER.getId())

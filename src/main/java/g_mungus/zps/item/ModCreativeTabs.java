@@ -39,6 +39,7 @@ public class ModCreativeTabs {
                         OCTO_CONTROLLER,
                         DODECA_CONTROLLER,
                         DENSE_CABLE_SEPARATOR,
+                        DENSE_CABLE_COMPRESSOR,
                         SWITCH_PANEL,
                         GRADUATED_LEVER,
                         STEPUP_TRANSFORMER,

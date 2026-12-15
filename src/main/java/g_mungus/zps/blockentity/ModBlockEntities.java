@@ -24,6 +24,11 @@ public class ModBlockEntities {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
         DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ZPSMod.MOD_ID);
 
+    public static final RegistryObject<BlockEntityType<DenseCableCompressorBlockEntity>> DENSE_CABLE_COMPRESSOR =
+        BLOCK_ENTITIES.register("dense_cable_compressor",
+            () -> BlockEntityType.Builder.of(DenseCableCompressorBlockEntity::new,
+                ModBlocks.DENSE_CABLE_COMPRESSOR.get()).build(null));
+
     public static final RegistryObject<BlockEntityType<RedstoneConverterBlockEntity>> REDSTONE_CONVERTER = 
         BLOCK_ENTITIES.register("redstone_converter",
             () -> BlockEntityType.Builder.of(RedstoneConverterBlockEntity::new, 

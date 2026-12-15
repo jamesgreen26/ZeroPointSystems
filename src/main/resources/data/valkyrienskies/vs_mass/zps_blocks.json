@@ -12,6 +12,10 @@
     "mass": 500.0
   },
   {
+    "block": "zps:dense_cable_compressor",
+    "mass": 500.0
+  },
+  {
     "block": "zps:stepup_transformer",
     "mass": 170.0
   },

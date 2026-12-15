@@ -35,6 +35,11 @@ panels, levers) are the endpoints that actually source or sink either a redstone
 - Has a facing side that mates with the dense cable; the four perpendicular sides each map to one of the four channels.
 - Rotate with Shift + Right-Click (or a Create wrench) to cycle which perpendicular cable maps to which dense channel.
 
+#### Dense Cable Compressor (`dense_cable_compressor`)
+- Packs a Dense Cable's 4 channels into one plain cable signal, and unpacks it back, both ways at once. Redstone only.
+- Each dense channel is one bit of the plain signal, channel 1 the lowest: on at any strength above 0, so channels 1 and 3 on read 5. Unpacked, each bit turns its channel on at 15 or off.
+- The facing side mates with the dense cable, the opposite side with a plain cable; the other faces don't connect. Each side hears only the other senders on its channels, so a signal can't echo back and hold itself on.
+
 #### Step-Up Transformer (`stepup_transformer`)
 - Energy **source** for the network: each tick it pulls FE out of the block it faces into an internal buffer (up to 4096 FE/t).
 - Distributes buffered FE across the network's main channel to all connected Step-Down Transformers, splitting energy proportionally among them.

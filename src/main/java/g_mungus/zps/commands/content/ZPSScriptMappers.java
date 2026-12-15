@@ -81,6 +81,8 @@ public class ZPSScriptMappers {
                 ZPSScriptTypes.VEC_DIR, (vec, other, context) -> vec.dot(other)));
         safe.accept(ZPSNodes.argumentMapper("scale", ZPSScriptTypes.VEC_DIR, ZPSScriptTypes.VEC_DIR, "factor",
                 BuiltInTypes.DOUBLE, (vec, factor, context) -> vec.scale(factor)));
+        safe.accept(ZPSNodes.argumentMapper("add", ZPSScriptTypes.VEC_DIR, ZPSScriptTypes.VEC_DIR, "direction",
+                ZPSScriptTypes.VEC_DIR, (vec, other, context) -> vec.add(other)));
 
         // Blocks and items, matched the way /execute if block and /clear match them
         event.register(ZPSNodes.rawArgumentMapper("==", ZPSScriptTypes.BLOCK_STATE, BuiltInTypes.BOOLEAN, "block",

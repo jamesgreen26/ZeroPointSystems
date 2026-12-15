@@ -1245,6 +1245,27 @@ public class ScriptCommandGameTests {
         helper.succeed();
     }
 
+    /** {@code add} sums two directions: east plus up is the square root of two long. */
+    @GameTest(template = TEMPLATE)
+    public static void zpsScript_addVecDir_sumsTheVectors(GameTestHelper helper) {
+        BlockPos absPos = prepareCommandTarget(helper);
+        String target = formatCommandDouble(absPos.getX() + 10.5) + " " + formatCommandDouble(absPos.getY() + 0.5)
+                + " " + formatCommandDouble(absPos.getZ() + 0.5);
+
+        int result = runScriptCommand(
+                helper,
+                absPos,
+                "set_redstone value_of(pos center direction_to " + target + " add 0 1 0 length * 10 rounded_down)"
+        );
+        if (result != 1) {
+            helper.fail("zps_script add returned " + result + " instead of 1");
+            return;
+        }
+
+        assertStoredRedstone(helper, absPos, 14, "zps_script add");
+        helper.succeed();
+    }
+
     /** {@code scale} multiplies a direction by a number: a unit direction scaled by 2.5 is 2.5 long. */
     @GameTest(template = TEMPLATE)
     public static void zpsScript_scaleVecDir_multipliesItsLength(GameTestHelper helper) {

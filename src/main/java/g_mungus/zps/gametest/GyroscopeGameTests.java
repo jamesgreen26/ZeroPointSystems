@@ -31,6 +31,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -259,6 +260,71 @@ public class GyroscopeGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /** Clients are shown the torque the steps applied, in sixteenths of the maximum, for the wheel to spin by. */
+    @GameTest(template = TEMPLATE)
+    public static void gyroscope_clientsAreShownTheAppliedTorque(GameTestHelper helper) {
+        withGyroscope(helper, () -> {
+            GyroscopeBlockEntity gyroscope = gyroscopeAt(helper);
+            gyroscope.setSettings(200, gyroscope.mapping());
+            charge(helper, 10_000);
+            helper.runAfterDelay(1, () -> {
+                program(helper, gyroscope, "torque 0 0.5 -0.25");
+                step(gyroscope);
+                helper.runAfterDelay(1, () -> {
+                    byte[] shown = gyroscope.getUpdateTag(helper.getLevel().registryAccess()).getByteArray("ShownTorque");
+                    helper.assertTrue(Arrays.equals(shown, new byte[]{0, 8, -4}),
+                            "Half of the maximum about +Y and a quarter about -Z should show as [0, 8, -4], shows "
+                                    + Arrays.toString(shown));
+                    helper.runAfterDelay(1, () -> {
+                        byte[] idle = gyroscope.getUpdateTag(helper.getLevel().registryAccess())
+                                .getByteArray("ShownTorque");
+                        helper.assertTrue(Arrays.equals(idle, new byte[3]),
+                                "A tick with no steps and no redstone should show no torque, shows "
+                                        + Arrays.toString(idle));
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * Off a ship, with no physics step to apply it, the torque redstone asks for is shown all the same, as far as the
+     * FE held would pay for it, and costs nothing.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void gyroscope_offAShipShowsTheRedstoneTorque(GameTestHelper helper) {
+        placeGyroscope(helper);
+        helper.setBlock(GYROSCOPE, helper.getBlockState(GYROSCOPE)
+                .setValue(GyroscopeBlock.INPUTS.get(Direction.NORTH), GyroscopeInput.FIRST));
+        GyroscopeBlockEntity gyroscope = gyroscopeAt(helper);
+        byte[] mapping = gyroscope.mapping();
+        mapping[GyroscopeBlockEntity.mappingIndex(GyroscopeInput.FIRST, Channels.QUAD_1)] =
+                (byte) GyroscopeAxis.POS_X.ordinal();
+        gyroscope.setSettings(200, mapping);
+        gyroscope.receiveSignal(15, Channels.faceQuad(Direction.NORTH, Channels.QUAD_1));
+        helper.runAfterDelay(2, () -> {
+            byte[] unpowered = shownTorque(helper, gyroscope);
+            helper.assertTrue(Arrays.equals(unpowered, new byte[3]),
+                    "With no FE it should show no torque, shows " + Arrays.toString(unpowered));
+            // Pays for 50 N·m of the 200 asked for.
+            charge(helper, (int) Math.ceil(50 * ZPSConfig.gyroscopeFePerTorque()));
+            int charged = gyroscope.energyStored();
+            helper.runAfterDelay(2, () -> {
+                byte[] shown = shownTorque(helper, gyroscope);
+                helper.assertTrue(Arrays.equals(shown, new byte[]{4, 0, 0}),
+                        "50 N·m of 200 about +X should show as [4, 0, 0], shows " + Arrays.toString(shown));
+                helper.assertTrue(gyroscope.energyStored() == charged,
+                        "Shown torque should cost nothing, used " + (charged - gyroscope.energyStored()) + " FE");
+                helper.succeed();
+            });
+        });
+    }
+
+    private static byte[] shownTorque(GameTestHelper helper, GyroscopeBlockEntity gyroscope) {
+        return gyroscope.getUpdateTag(helper.getLevel().registryAccess()).getByteArray("ShownTorque");
     }
 
     /** No more torque than the FE held pays for in a tick, and none at all without FE. */

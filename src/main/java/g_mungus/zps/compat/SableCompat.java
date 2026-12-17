@@ -308,9 +308,16 @@ public final class SableCompat {
             return subLevel instanceof ServerSubLevel server ? toMinecraft(server.latestLinearVelocity) : Vec3.ZERO;
         }
 
+        /**
+         * Sable works {@code latestAngularVelocity} out as the turn from the last tick's orientation to this one's,
+         * {@code last⁻¹ · now}, whose axis is in the sublevel's own axes: turned into the world's here. A turn leaves
+         * its own axis where it is, so the orientation before it or after it turns the axis the same.
+         */
         @Override
         public Vec3 angularVelocity() {
-            return subLevel instanceof ServerSubLevel server ? toMinecraft(server.latestAngularVelocity) : Vec3.ZERO;
+            return subLevel instanceof ServerSubLevel server
+                    ? toWorldDirection(toMinecraft(server.latestAngularVelocity))
+                    : Vec3.ZERO;
         }
 
         @Override

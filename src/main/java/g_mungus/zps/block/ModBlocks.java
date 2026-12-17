@@ -268,7 +268,9 @@ public class ModBlocks {
     public static final DeferredBlock<Block> GYROSCOPE = BLOCKS.register("gyroscope",
             () -> new GyroscopeBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
                     .strength(3.5f)
-                    .requiresCorrectToolForDrops()));
+                    .requiresCorrectToolForDrops()
+                    // An open frame, the reaction wheel seen through it.
+                    .noOcclusion()));
 
     public static final DeferredBlock<Block> THRUSTER = BLOCKS.register("thruster",
             () -> new ThrusterBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)

@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "D": {
+      "item": "zps:dense_cables"
+    },
+    "E": {
+      "item": "zps:energy_storage_module"
+    },
+    "M": {
+      "item": "zps:copper_magnetron"
+    },
+    "R": {
+      "item": "zps:space_metal_rod"
+    }
+  },
+  "pattern": [
+    "RMR",
+    "DED",
+    "RMR"
+  ],
+  "result": {
+    "item": "zps:gyroscope",
+    "count": 1
+  },
+  "show_notification": true
+}

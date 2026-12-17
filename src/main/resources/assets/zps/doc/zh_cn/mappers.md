@@ -72,7 +72,7 @@ if held_item id == value_of(page_contents get_line 0) use 6 1 4
 
 ## Vec Pos
 
-浮点数位置。获取自：`string as_vec_pos`、`pos center`、`ship pos`、`ship pos_to_local`、`ship pos_to_world`、`sublevel pos`
+浮点数位置。获取自：`string as_vec_pos`、`pos center`、`ship pos`、`ship pos_to_local`、`ship pos_to_world`、`ship com`
 
 | 映射器                | 输出     | 描述                         |
 | --------------------- | -------- | ---------------------------- |
@@ -94,7 +94,7 @@ if ship pos distance_to 0 0 0 > 100 set_redstone 15
 
 ## Vec Box
 
-尺寸向量（宽、高、深）。获取自：`string as_vec_box`、`ship bounding_box`、`sublevel bounding_box`
+尺寸向量（宽、高、深）。获取自：`string as_vec_box`、`ship bounding_box`
 
 | 映射器   | 输出   | 描述                |
 | -------- | ------ | ------------------- |
@@ -108,7 +108,7 @@ if ship pos distance_to 0 0 0 > 100 set_redstone 15
 
 ## Vec Dir
 
-方向向量。获取自：`string as_vec_dir`、`vec_pos direction_to`、`ship world_vel`、`ship local_vel`、`ship dir_to_local`、`ship dir_to_world`、`sublevel world_vel`、`sublevel local_vel`、`vec_dir normalize`、`vec_dir cross`、`vec_dir scale`、`vec_dir add`
+方向向量。获取自：`string as_vec_dir`、`vec_pos direction_to`、`ship world_vel`、`ship local_vel`、`ship dir_to_local`、`ship dir_to_world`、`ship ang_vel`、`ship local_ang_vel`、`vec_dir normalize`、`vec_dir cross`、`vec_dir scale`、`vec_dir add`
 
 | 映射器         | 输出    | 描述                   |
 | -------------- | ------- | ---------------------- |
@@ -177,7 +177,7 @@ set_redstone value_of(pos x & 15)
 
 ## String
 
-获取自：`page_contents`、`script_contents`、`pos as_string`、`vec_pos as_string`、`vec_dir as_string`、`vec_box as_string`、`dimension as_string`、`int as_string`、`int as_char`、`double as_string`、`boolean as_string`、`ship slug`、`sublevel name`、`sublevel id`
+获取自：`page_contents`、`script_contents`、`pos as_string`、`vec_pos as_string`、`vec_dir as_string`、`vec_box as_string`、`dimension as_string`、`int as_string`、`int as_char`、`double as_string`、`boolean as_string`、`ship name`、`ship id`
 
 | 映射器              | 输出      | 描述                                         |
 | ------------------- | --------- | -------------------------------------------- |

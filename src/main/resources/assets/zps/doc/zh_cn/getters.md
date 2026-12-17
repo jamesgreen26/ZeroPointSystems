@@ -176,4 +176,4 @@ if gyro_in_1 > 0 set_redstone 15 else set_redstone 0
 
 ## 额外获取器
 
-- [Sable](sable.md)：`sublevel`
+- [Sable](sable.md)：`ship`

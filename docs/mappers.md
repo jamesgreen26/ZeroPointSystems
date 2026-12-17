@@ -73,7 +73,7 @@ if held_item id == value_of(page_contents get_line 0) use 6 1 4
 
 ## Vec Pos
 
-A floating-point position. Produced by: `string as_vec_pos`, `pos center`, `ship pos`, `ship pos_to_local`, `ship pos_to_world`, `sublevel pos`
+A floating-point position. Produced by: `string as_vec_pos`, `pos center`, `ship pos`, `ship pos_to_local`, `ship pos_to_world`, `ship com`
 
 | Mapper | Output | Description |
 |--------|--------|-------------|
@@ -95,7 +95,7 @@ if ship pos distance_to 0 0 0 > 100 set_redstone 15
 
 ## Vec Box
 
-A size vector (width, height, depth). Produced by: `string as_vec_box`, `ship bounding_box`, `sublevel bounding_box`
+A size vector (width, height, depth). Produced by: `string as_vec_box`, `ship bounding_box`
 
 | Mapper | Output | Description |
 |--------|--------|-------------|
@@ -109,7 +109,7 @@ A size vector (width, height, depth). Produced by: `string as_vec_box`, `ship bo
 
 ## Vec Dir
 
-A direction vector. Produced by: `string as_vec_dir`, `vec_pos direction_to`, `ship world_vel`, `ship local_vel`, `ship dir_to_local`, `ship dir_to_world`, `sublevel world_vel`, `sublevel local_vel`, `vec_dir normalize`, `vec_dir cross`, `vec_dir scale`, `vec_dir add`
+A direction vector. Produced by: `string as_vec_dir`, `vec_pos direction_to`, `ship world_vel`, `ship local_vel`, `ship dir_to_local`, `ship dir_to_world`, `ship ang_vel`, `ship local_ang_vel`, `vec_dir normalize`, `vec_dir cross`, `vec_dir scale`, `vec_dir add`
 
 | Mapper | Output | Description |
 |--------|--------|-------------|
@@ -178,7 +178,7 @@ Produced by: `pos x/y/z` (Vec Pos), `vec_dir length/dot`, `vec_box volume`, `int
 
 ## String
 
-Produced by: `page_contents`, `script_contents`, `pos as_string`, `vec_pos as_string`, `vec_dir as_string`, `vec_box as_string`, `dimension as_string`, `int as_string`, `int as_char`, `double as_string`, `boolean as_string`, `ship slug`, `sublevel name`, `sublevel id`
+Produced by: `page_contents`, `script_contents`, `pos as_string`, `vec_pos as_string`, `vec_dir as_string`, `vec_box as_string`, `dimension as_string`, `int as_string`, `int as_char`, `double as_string`, `boolean as_string`, `ship name`, `ship id`
 
 | Mapper | Output | Description |
 |--------|--------|-------------|

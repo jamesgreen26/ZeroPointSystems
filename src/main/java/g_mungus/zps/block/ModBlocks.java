@@ -258,7 +258,9 @@ public class ModBlocks {
     public static final RegistryObject<Block> GYROSCOPE = BLOCKS.register("gyroscope",
             () -> new GyroscopeBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
                     .strength(3.5f)
-                    .requiresCorrectToolForDrops()));
+                    .requiresCorrectToolForDrops()
+                    // An open frame, the reaction wheel seen through it.
+                    .noOcclusion()));
 
     public static final RegistryObject<Block> THRUSTER = BLOCKS.register("thruster",
             () -> new ThrusterBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)

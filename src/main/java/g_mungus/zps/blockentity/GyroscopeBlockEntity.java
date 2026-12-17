@@ -26,6 +26,8 @@ import net.minecraftforge.energy.EnergyStorage;
 import net.minecraftforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.Arrays;
 import java.util.List;
@@ -66,6 +68,16 @@ public class GyroscopeBlockEntity extends NetworkTerminalImpl
     private static final String MAX_TORQUE_KEY = "MaxTorque";
     private static final String MAPPING_KEY = "Mapping";
     private static final String FE_OWED_KEY = "FeOwed";
+    private static final String SHOWN_TORQUE_KEY = "ShownTorque";
+
+    /** Steps a whole share of {@link #maxTorque} is shown to clients in, along each axis. */
+    private static final int SHOWN_TORQUE_STEPS = 16;
+    /** The wheel's top speed, in radians per tick: three turns a second. */
+    private static final float WHEEL_MAX_SPIN = (float) (Math.PI * 2 * 3 / 20);
+    /** What a whole share of the maximum torque adds to the wheel's spin each tick: flat out in a second and a half. */
+    private static final float WHEEL_ACCELERATION = WHEEL_MAX_SPIN / 30;
+    /** The share of its spin the wheel loses each tick, so it coasts down over a few seconds. */
+    private static final float WHEEL_FRICTION = 0.01f;
 
     /** What each channel of each face last heard, face by {@link Direction#get3DDataValue}, then channel. */
     private final int[] heard = new int[6 * 4];
@@ -87,6 +99,14 @@ public class GyroscopeBlockEntity extends NetworkTerminalImpl
     private volatile @Nullable Vec3 programTorque;
     private volatile long lastServerTick = Long.MIN_VALUE;
     private final TorqueSamples samples = new TorqueSamples();
+    /** The torque the last tick applied on average, in {@link #SHOWN_TORQUE_STEPS} of the maximum per axis: for clients. */
+    private byte[] shownTorque = new byte[3];
+
+    // Client: the reaction wheel, spun the other way by the torque the Gyroscope applies.
+    /** The wheel's spin, in the block's axes, radians per tick. */
+    private final Vector3f wheelSpin = new Vector3f();
+    private final Quaternionf wheelOrientation = new Quaternionf();
+    private final Quaternionf lastWheelOrientation = new Quaternionf();
 
     public GyroscopeBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.GYROSCOPE.get(), pos, state);
@@ -104,31 +124,47 @@ public class GyroscopeBlockEntity extends NetworkTerminalImpl
     // --- ticking ------------------------------------------------------------------------------
 
     public void tick() {
-        if (level == null || level.isClientSide()) {
+        if (level == null) {
+            return;
+        }
+        if (level.isClientSide()) {
+            spinWheel();
             return;
         }
         lastServerTick = level.getGameTime();
-        payForTorque();
+        TorqueSamples.Average applied = payForTorque();
         redstoneTorque = askedTorque();
         tickPhysTickProgram();
         double fePerTorque = ZPSConfig.gyroscopeFePerTorque();
         affordableTorque = fePerTorque <= 0 ? Double.MAX_VALUE : energy.getEnergyStored() / fePerTorque;
+        showTorque(applied != TorqueSamples.Average.NONE ? applied.torque() : unappliedTorque());
         syncEnergy();
     }
 
-    /** Takes the FE for the torque the physics steps used on average since the last tick. */
-    private void payForTorque() {
-        double average = samples.take();
-        if (average <= 0) {
-            return;
+    /**
+     * With no physics step to apply it, off a ship, the torque redstone asks for as far as the FE held would pay for
+     * it: shown all the same, and paid for by nothing.
+     */
+    private Vec3 unappliedTorque() {
+        Vec3 torque = redstoneTorque;
+        double length = torque.length();
+        return length > affordableTorque ? torque.scale(affordableTorque / length) : torque;
+    }
+
+    /** Takes the FE for the torque the physics steps used on average since the last tick; that average. */
+    private TorqueSamples.Average payForTorque() {
+        TorqueSamples.Average average = samples.take();
+        if (average.length() <= 0) {
+            return average;
         }
-        feOwed += average * ZPSConfig.gyroscopeFePerTorque();
+        feOwed += average.length() * ZPSConfig.gyroscopeFePerTorque();
         int whole = (int) Math.min(Integer.MAX_VALUE, Math.floor(feOwed));
         if (whole > 0) {
             energy.drain(whole);
             feOwed -= whole;
         }
         setChanged();
+        return average;
     }
 
     /** The torque the inputs' signals ask for through the settings, in the grid's axes. */
@@ -155,6 +191,53 @@ public class GyroscopeBlockEntity extends NetworkTerminalImpl
             }
         }
         return strongest;
+    }
+
+    /** Sends clients the torque shown, as a share of the maximum, when that changes by a step. */
+    private void showTorque(Vec3 torque) {
+        double max = maxTorque;
+        byte[] shown = new byte[3];
+        if (max > 0) {
+            double[] axes = {torque.x, torque.y, torque.z};
+            for (int i = 0; i < 3; i++) {
+                shown[i] = (byte) Mth.clamp(Math.round(axes[i] / max * SHOWN_TORQUE_STEPS),
+                        -SHOWN_TORQUE_STEPS, SHOWN_TORQUE_STEPS);
+            }
+        }
+        if (!Arrays.equals(shown, shownTorque)) {
+            shownTorque = shown;
+            sync();
+        }
+    }
+
+    // --- client -------------------------------------------------------------------------------
+
+    /**
+     * Client: a tick of the reaction wheel. The torque the Gyroscope applies to the ship, it applies the other way to
+     * the wheel, which spins up while it lasts, up to its top speed, and coasts down after.
+     */
+    private void spinWheel() {
+        lastWheelOrientation.set(wheelOrientation);
+        float scale = WHEEL_ACCELERATION / SHOWN_TORQUE_STEPS;
+        wheelSpin.sub(shownTorque[0] * scale, shownTorque[1] * scale, shownTorque[2] * scale)
+                .mul(1 - WHEEL_FRICTION);
+        float speed = wheelSpin.length();
+        if (speed > WHEEL_MAX_SPIN) {
+            wheelSpin.mul(WHEEL_MAX_SPIN / speed);
+            speed = WHEEL_MAX_SPIN;
+        }
+        if (speed > 1.0e-5f) {
+            new Quaternionf().fromAxisAngleRad(wheelSpin.x / speed, wheelSpin.y / speed, wheelSpin.z / speed, speed)
+                    .mul(wheelOrientation, wheelOrientation)
+                    .normalize();
+        } else {
+            wheelSpin.zero();
+        }
+    }
+
+    /** Client: how the wheel is turned, in the block's axes, between the last tick and this one. */
+    public Quaternionf shownWheelOrientation(float partialTick, Quaternionf dest) {
+        return lastWheelOrientation.slerp(wheelOrientation, partialTick, dest);
     }
 
     private void syncEnergy() {
@@ -197,7 +280,7 @@ public class GyroscopeBlockEntity extends NetworkTerminalImpl
         if (length <= 0) {
             return;
         }
-        samples.add(length);
+        samples.add(torque);
         physics.applyTorque(torque);
     }
 
@@ -364,6 +447,9 @@ public class GyroscopeBlockEntity extends NetworkTerminalImpl
     }
 
     private void readShared(CompoundTag tag) {
+        if (tag.contains(SHOWN_TORQUE_KEY)) {
+            shownTorque = Arrays.copyOf(tag.getByteArray(SHOWN_TORQUE_KEY), 3);
+        }
         energy.set(tag.getInt(ENERGY_KEY));
         maxTorque = tag.contains(MAX_TORQUE_KEY) ? tag.getDouble(MAX_TORQUE_KEY) : DEFAULT_MAX_TORQUE;
         mapping = Arrays.copyOf(tag.getByteArray(MAPPING_KEY), MAPPING_SIZE);
@@ -373,6 +459,7 @@ public class GyroscopeBlockEntity extends NetworkTerminalImpl
     public @NotNull CompoundTag getUpdateTag() {
         CompoundTag tag = super.getUpdateTag();
         writeShared(tag);
+        tag.putByteArray(SHOWN_TORQUE_KEY, shownTorque);
         return tag;
     }
 
@@ -389,20 +476,35 @@ public class GyroscopeBlockEntity extends NetworkTerminalImpl
         }
     }
 
-    /** The torque the physics steps used, for the next tick to pay for. */
+    /** The torque the physics steps used, for the next tick to pay for and show. */
     private static final class TorqueSamples {
-        private double sum;
+        private double lengthSum;
+        private double x;
+        private double y;
+        private double z;
         private int steps;
 
-        synchronized void add(double torque) {
-            sum += torque;
+        /** The average since the last {@link #take}: of the torque's size, and of the torque itself. */
+        record Average(double length, Vec3 torque) {
+            static final Average NONE = new Average(0, Vec3.ZERO);
+        }
+
+        synchronized void add(Vec3 torque) {
+            lengthSum += torque.length();
+            x += torque.x;
+            y += torque.y;
+            z += torque.z;
             steps++;
         }
 
-        /** The average since the last call, 0 for none. */
-        synchronized double take() {
-            double average = steps == 0 ? 0 : sum / steps;
-            sum = 0;
+        /** The average since the last call, none for no steps. */
+        synchronized Average take() {
+            Average average = steps == 0 ? Average.NONE
+                    : new Average(lengthSum / steps, new Vec3(x / steps, y / steps, z / steps));
+            lengthSum = 0;
+            x = 0;
+            y = 0;
+            z = 0;
             steps = 0;
             return average;
         }

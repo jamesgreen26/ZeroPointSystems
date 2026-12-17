@@ -2,39 +2,15 @@
   "multipart": [
     {
       "apply": {
-        "model": "zps:block/gyroscope"
+        "model": "zps:block/gyroscope_frame"
       }
     },
     {
       "when": {
-        "input_down": "first"
+        "input_north": "none"
       },
       "apply": {
-        "model": "zps:block/gyroscope/input_down_1"
-      }
-    },
-    {
-      "when": {
-        "input_down": "second"
-      },
-      "apply": {
-        "model": "zps:block/gyroscope/input_down_2"
-      }
-    },
-    {
-      "when": {
-        "input_up": "first"
-      },
-      "apply": {
-        "model": "zps:block/gyroscope/input_up_1"
-      }
-    },
-    {
-      "when": {
-        "input_up": "second"
-      },
-      "apply": {
-        "model": "zps:block/gyroscope/input_up_2"
+        "model": "zps:block/gyroscope/face_side"
       }
     },
     {
@@ -42,7 +18,7 @@
         "input_north": "first"
       },
       "apply": {
-        "model": "zps:block/gyroscope/input_north_1"
+        "model": "zps:block/gyroscope/input_1"
       }
     },
     {
@@ -50,39 +26,17 @@
         "input_north": "second"
       },
       "apply": {
-        "model": "zps:block/gyroscope/input_north_2"
+        "model": "zps:block/gyroscope/input_2"
       }
     },
     {
       "when": {
-        "input_south": "first"
+        "input_east": "none"
       },
       "apply": {
-        "model": "zps:block/gyroscope/input_south_1"
-      }
-    },
-    {
-      "when": {
-        "input_south": "second"
-      },
-      "apply": {
-        "model": "zps:block/gyroscope/input_south_2"
-      }
-    },
-    {
-      "when": {
-        "input_west": "first"
-      },
-      "apply": {
-        "model": "zps:block/gyroscope/input_west_1"
-      }
-    },
-    {
-      "when": {
-        "input_west": "second"
-      },
-      "apply": {
-        "model": "zps:block/gyroscope/input_west_2"
+        "model": "zps:block/gyroscope/face_side",
+        "y": 90,
+        "uvlock": true
       }
     },
     {
@@ -90,7 +44,9 @@
         "input_east": "first"
       },
       "apply": {
-        "model": "zps:block/gyroscope/input_east_1"
+        "model": "zps:block/gyroscope/input_1",
+        "y": 90,
+        "uvlock": true
       }
     },
     {
@@ -98,7 +54,125 @@
         "input_east": "second"
       },
       "apply": {
-        "model": "zps:block/gyroscope/input_east_2"
+        "model": "zps:block/gyroscope/input_2",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "input_south": "none"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/face_side",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "input_south": "first"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "input_south": "second"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_2",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "input_west": "none"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/face_side",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "input_west": "first"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "input_west": "second"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_2",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "input_up": "none"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/face_up"
+      }
+    },
+    {
+      "when": {
+        "input_up": "first"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_1",
+        "x": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "input_up": "second"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_2",
+        "x": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "input_down": "none"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/face_down"
+      }
+    },
+    {
+      "when": {
+        "input_down": "first"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_1",
+        "x": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "input_down": "second"
+      },
+      "apply": {
+        "model": "zps:block/gyroscope/input_2",
+        "x": 90,
+        "uvlock": true
       }
     }
   ]

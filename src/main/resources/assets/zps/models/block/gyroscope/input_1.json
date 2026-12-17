@@ -1,0 +1,26 @@
+{
+	"format_version": "1.21.11",
+	"credit": "Made with Blockbench",
+	"render_type": "minecraft:cutout",
+	"textures": {
+		"face": "zps:block/gyroscope_face_input_1",
+		"input": "zps:block/gyroscope_input_1",
+		"particle": "zps:block/gyroscope"
+	},
+	"elements": [
+		{
+			"from": [0, 0, 0],
+			"to": [16, 16, 0],
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#face", "cullface": "north"}
+			}
+		},
+		{
+			"from": [3, 3, 1],
+			"to": [13, 13, 1],
+			"faces": {
+				"south": {"uv": [3, 3, 13, 13], "texture": "#input"}
+			}
+		}
+	]
+}

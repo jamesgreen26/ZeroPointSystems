@@ -6,7 +6,7 @@
     "block.zps.dense_cable_compressor": "Dense Cable Compressor",
     "block.zps.dense_cable_compressor.zps_tooltip": "Packs a dense cable's four signals into one cable signal, and unpacks it again.",
     "block.zps.gyroscope": "Gyroscope",
-    "block.zps.gyroscope.zps_tooltip": "Turns the ship it is on, about its centre of mass wherever it sits. It draws FE for the torque it exerts.\n\nSneak and use an empty hand on a face to cycle it through no input, input set 1 and input set 2. Faces in one set share its four dense cable channels, each taking the strongest. Use it to choose what each channel turns the ship about.\n\nScripts can turn it with torque inside on_phys_tick.",
+    "block.zps.gyroscope.zps_tooltip": "Consumes [FE] to rotate a ship. Add input faces with Shift + R-Click with an empty hand, then open the gui to configure the controls.",
     "block.zps.dense_cable_bend": "Dense Cable Bend",
     "block.zps.stepup_transformer": "Step-Up Transformer",
     "block.zps.stepdown_transformer": "Step-Down Transformer",
@@ -441,7 +441,7 @@
     "block.zps.deepslate_lithium_ore.zps_tooltip": "A source of [Lithium].\n\nGenerates anywhere below [Y0].",
     "block.zps.rolling_mill.zps_tooltip": "Consumes FE to roll metal.\n\nRolls ingots into rods and nuggets into wire.",
     "block.zps.coal_burner.zps_tooltip": "Burns furnace fuel to generate %s FE/tick.",
-    "block.zps.thruster.zps_tooltip": "Consumes [gas] to push the ship it's on.\n\nSee the JEI category for fuel properties.\n\nActivates with a redstone signal.\n\nDye thrusters to group them: thrusters of one colour on a ship push from their shared centre. Scrape the dye off with an axe.",
+    "block.zps.thruster.zps_tooltip": "Consumes [gas] to push the ship it's on. See the JEI category for fuel properties.\n\nActivates with a redstone signal.\n\nDye thrusters to group them: thrusters of one colour on a ship push from their shared centre. Scrape the dye off with an axe.",
     "block.zps.catwalk.zps_tooltip": "Can be placed on cable blocks to prevent upwards connection.",
     "block.zps.space_grating_block.zps_tooltip": "Can be placed on cable blocks to prevent connection in new directions.",
 

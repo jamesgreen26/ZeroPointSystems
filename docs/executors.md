@@ -134,6 +134,48 @@ use value_of(pos offset_y 1)
 
 ---
 
+## Thruster / Gyroscope
+
+The following executor requires the target block to be a `Thruster` or `Gyroscope` on a ship.
+
+| Executor       | Argument                | Description |
+|----------------|-------------------------|-------------|
+| `on_phys_tick` | `command(<command>)`    | Gives the block a **phys tick program**: a command it runs in every physics step of its ship, not just once per game tick. |
+
+How a program runs:
+
+- Sending the same command again keeps it running. Sending a different one replaces it.
+- A program stops a second (20 ticks) after it was last sent, so keep sending it, for example from a repeating Script Terminal.
+- In each step, the program's `thrust`, `thrust_vec` or `torque` overrides the block's redstone input. A step where none of them runs, such as an `if` with no `else`, falls back to redstone.
+- Only `thrust`, `thrust_vec` and `torque` can be used inside `command(...)`. Any other executor is refused.
+- Getters and mappers that can be read mid-step are read fresh in every step: `ship` and its motion mappers, `gyro_in_1` to `gyro_in_8`, and maths on numbers, vectors and positions. Others are worked out once per game tick.
+- If a program fails, it stops, and the next `on_phys_tick` that sends it reports the reason.
+
+### Inside `on_phys_tick`
+
+These executors only run inside `on_phys_tick`.
+
+| Executor     | Argument  | Target    | Description |
+|--------------|-----------|-----------|-------------|
+| `thrust`     | `<0-1>`   | Thruster  | Fires the thruster at this share of its full burn for the step. |
+| `thrust_vec` | `<x y z>` | Thruster  | Fires the thruster along a vector in the ship's own axes. The vector's length is the throttle, held to 1. The nozzle gimbals up to 45° off its axis to follow it. |
+| `torque`     | `<x y z>` | Gyroscope | Turns the ship about a vector in the ship's own axes. The vector's length is the share of the Gyroscope's Max Torque, held to 1. It costs FE as redstone torque does, and is limited by the FE held. |
+
+Examples:
+
+```
+on_phys_tick command(if ship local_vel y > 0 thrust 0 else thrust 1)
+on_phys_tick command(thrust_vec value_of(ship dir_to_local 0 1 0))
+```
+
+```
+on_phys_tick command(torque 0 0.5 0)
+on_phys_tick command(torque value_of(ship local_ang_vel scale -0.5))
+on_phys_tick command(if gyro_in_1 > 0 torque 0 1 0 else torque 0 0 0)
+```
+
+---
+
 ## Additional Executors
 
 - [Create](create.md) — auto-generated executors for Create mod blocks (`set_rpm`, `set_filter`, `set_rotation_mode`, ...)

@@ -134,6 +134,48 @@ use value_of(pos offset_y 1)
 
 ---
 
+## 推进器 / 陀螺仪
+
+下方执行器需要目标方块为飞船上的`推进器`或`陀螺仪`。
+
+| 执行器         | 参数                 | 描述 |
+| -------------- | -------------------- | ---- |
+| `on_phys_tick` | `command(<命令>)`    | 为方块设置**物理刻程序**：方块会在所在飞船的每个物理步中运行该命令，而不只是每个游戏刻运行一次。 |
+
+程序的运行方式：
+
+- 再次发送相同命令会让程序继续运行；发送不同命令则会替换它。
+- 程序在最后一次发送后一秒（20刻）停止，因此需持续发送，例如通过重复执行的脚本终端。
+- 在每个物理步中，程序的`thrust`、`thrust_vec`或`torque`会取代方块的红石输入。若某一步中三者都未运行（例如没有`else`的`if`），则仍按红石输入工作。
+- `command(...)`中只能使用`thrust`、`thrust_vec`和`torque`，其他执行器会被拒绝。
+- 可在物理步中读取的获取器和映射器每一步都会重新读取：`ship`及其运动映射器、`gyro_in_1`至`gyro_in_8`，以及数字、向量和位置的运算。其余的每个游戏刻计算一次。
+- 程序出错时会停止，下一次发送它的`on_phys_tick`会报告原因。
+
+### on_phys_tick内
+
+下方执行器只能在`on_phys_tick`中运行。
+
+| 执行器       | 参数      | 目标   | 描述 |
+| ------------ | --------- | ------ | ---- |
+| `thrust`     | `<0-1>`   | 推进器 | 让推进器在该物理步中以满功率的此比例喷射。 |
+| `thrust_vec` | `<x y z>` | 推进器 | 让推进器沿飞船自身坐标系中的向量喷射。向量长度即油门，最大为1。喷口最多偏离其轴线45°来跟随该向量。 |
+| `torque`     | `<x y z>` | 陀螺仪 | 让飞船绕飞船自身坐标系中的向量转动。向量长度为陀螺仪最大扭矩的比例，最大为1。与红石扭矩一样消耗FE，并受储存FE限制。 |
+
+例如：
+
+```
+on_phys_tick command(if ship local_vel y > 0 thrust 0 else thrust 1)
+on_phys_tick command(thrust_vec value_of(ship dir_to_local 0 1 0))
+```
+
+```
+on_phys_tick command(torque 0 0.5 0)
+on_phys_tick command(torque value_of(ship local_ang_vel scale -0.5))
+on_phys_tick command(if gyro_in_1 > 0 torque 0 1 0 else torque 0 0 0)
+```
+
+---
+
 ## 额外执行器
 
 - [机械动力](create.md)：为机械动力方块自动生成的执行器（`set_产生的rpm转速`、`set_filter`、`set_运动模式`……）

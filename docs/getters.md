@@ -176,4 +176,4 @@ if gyro_in_1 > 0 set_redstone 15 else set_redstone 0
 
 ## Additional Getters
 
-- [Sable](sable.md) — `sublevel`
+- [Valkyrien Skies](valkyrien_skies.md) — `ship`

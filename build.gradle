@@ -242,7 +242,9 @@ dependencies {
 
     compileOnly("org.valkyrienskies.core:api:1.1.0+b714ef303e") { transitive = false }
     compileOnly("org.joml:joml-primitives:1.10.0")
-    modCompileOnly("maven.modrinth:valkyrien-skies:1.20.1-forge-2.4.10")
+    // Valkyrien Skies, compiled against and in local runs and gametests, so the ship compat runs there. Players
+    // install it themselves; ZPS works without it.
+    modImplementation("maven.modrinth:valkyrien-skies:1.20.1-forge-2.4.10")
     // CC: Tweaked, for compat. The compat calls peripherals with no computer, which needs its internals
     // as well as its API, so it compiles against the whole mod. Players install it; local runs and gametests have it.
     modCompileOnly("cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cc_tweaked_version}")
